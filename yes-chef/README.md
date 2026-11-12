@@ -21,7 +21,7 @@ On a restaurant line, the chef calls an order, the cook answers "Heard!", and "Y
 
 **It learns what you mean.** After you correct a readback, or give a verdict on the work, Claude ends its reply with a proposed lesson and where it would go. Nothing is saved until you say yes. Every session after that starts with your lessons, and a readback says when one shaped how it read you: (remembered: "cramped" means too close to the edge).
 
-**In Claude Code, the mod adds buttons** above the prompt box: **Yes chef: take your picks** and **Fire: skip to the ticket** during a round, **Fire** and **Edit ticket** when the ticket is shown (Edit puts it in the prompt box), and **Save lesson** when Claude proposes one. It also keeps the planning and the readback from ever doubling up, sends its rules once per session instead of with every message, and keeps a fired ticket through a long conversation's compaction. It adds no model calls of its own.
+**In Claude Code, the mod adds buttons** above the prompt box: **Yes chef: take your picks** and **Skip to the ticket** during a round, **Fire** and **Edit ticket** when the ticket is shown (Edit puts it in the prompt box), and **Save lesson** when Claude proposes one. The row shows only when there is something to press, one thing at a time, and stays out of the way otherwise. It also keeps the planning and the readback from ever doubling up, sends its rules once per session instead of with every message, and keeps a fired ticket through a long conversation's compaction. It adds no model calls of its own.
 
 ## Using it
 

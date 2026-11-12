@@ -200,7 +200,7 @@ test('while Yes Chef plans there is one readback: its own; the ticket fires from
   await $.turn.complete(turn(TICKET))
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' } as never)
   expect(await buttons(ui)).toEqual(expect.arrayContaining(['go', 'edit']))
-  expect(await rowText(ui)).toContain('ticket ready')
+  expect(await rowText(ui)).toContain('the ticket is ready')
   await ui.press({ key: 'edit' })
   await ui.unmount()
   expect(filled).toEqual([TICKET_BODY])
@@ -364,7 +364,7 @@ test('with the helperRewrite setting on, a recipe is rewritten; a rewrite that d
   expect(started[1]).toContain('a note from Yes Chef')
 })
 
-test('a lesson saved in this session pops up as "Yes Chef learned", and the row counts the lessons', async ($, on) => {
+test('a lesson saved in this session pops up as "Yes Chef learned", and the row stays away while there is nothing to press', async ($, on) => {
   engine(on)
   let lessonsText = `# My lessons\n${CRAMPED}\n`
   const toasts: string[] = []
@@ -378,7 +378,8 @@ test('a lesson saved in this session pops up as "Yes Chef learned", and the row 
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
 
   let ui = await $.ui.mount({ ...BAND, surface: 'terminal' } as never)
-  expect(await rowText(ui)).toContain('Yes Chef · 1 lesson')
+  // Saved lessons with nothing to do draw no row; the other mod's row beneath stays.
+  expect(await rowText(ui)).not.toContain('Yes Chef')
   expect(await rowText(ui)).toContain('ship strip')
   await ui.unmount()
 
@@ -400,6 +401,6 @@ test('a lesson saved in this session pops up as "Yes Chef learned", and the row 
   expect(toasts[1]).toContain('now counts one more time')
 
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' } as never)
-  expect(await rowText(ui)).toContain('Yes Chef · 3 lessons')
+  expect(await rowText(ui)).not.toContain('lessons')
   await ui.unmount()
 })

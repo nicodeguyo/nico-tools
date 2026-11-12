@@ -276,35 +276,43 @@ export const register: Register = (on, options) => {
     }
   })
 
-  // One row in the strip above the prompt box, under whatever another mod draws there.
+  // One row in the bar above the prompt box, under whatever another mod draws there, and only when there is something
+  // to press: the words on the left, cut short rather than wrapped; the one main button and at most one other on the
+  // right; a blank line between rows, because a desktop draws buttons taller than a line of text. Off, it draws
+  // nothing (`/heard on` turns it back on); a lesson count with nothing to do is not drawn either.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const below = await next(e)
-    if (e.props.hasSurvey || e.props.view.agentId !== undefined) return below
+    if (e.props.hasSurvey || e.props.view.agentId !== undefined || (await read($, isOff))) return below
 
     const { Box, Button, Text } = $.ui.resolve(e)
-    const [off, due, count] = [await read($, isOff), await read($, isCheckDue), await read($, lessonCount)]
-    const [waiting, shown, lesson] = [await read($, isWaiting), await read($, stage), await read($, hasLesson)]
-    const live = !off
-    const status = shown === 'round' ? 'your call' : shown === 'ticket' ? 'ticket ready' : waiting ? 'waiting on your call' : ticketFired ? 'ticket fired' : ''
-    const label = off
-      ? 'Yes Chef is off'
-      : ['Yes Chef', count > 0 ? `${count} ${count === 1 ? 'lesson' : 'lessons'}` : '', status].filter(part => part !== '').join(' · ')
+    const [due, waiting, shown, lesson] = [await read($, isCheckDue), await read($, isWaiting), await read($, stage), await read($, hasLesson)]
+    // The most pressing thing to do wins the row.
+    const ask =
+      shown === 'round'
+        ? { words: 'your call on this round', main: <Button key="picks" label="Yes chef: take your picks" variant="primary" onPress={() => send($, PICKS)} />, other: <Button key="skip" label="Skip to the ticket" onPress={() => send($, SKIP)} /> }
+        : shown === 'ticket'
+          ? { words: 'the ticket is ready', main: <Button key="go" label="Fire" variant="primary" onPress={async () => { fire(); await send($, GO) }} />, other: <Button key="edit" label="Edit ticket" onPress={() => editTicket($)} /> }
+          : waiting
+            ? { words: 'waiting on your call', main: <Button key="fire" label="Fire: use your picks" variant="primary" onPress={() => send($, FIRE)} />, other: null }
+            : lesson
+              ? { words: 'a lesson to save', main: <Button key="save" label="Save lesson" variant="primary" onPress={() => send($, SAVE)} />, other: null }
+              : due
+                ? { words: 'the rules check is due', main: <Button key="check" label="Check now" onPress={() => runCheck($)} />, other: null }
+                : null
+    if (ask === null) return below
     const mine = (
-      <Box columnGap={1} flexWrap="wrap">
-        <Text dimColor>{label}</Text>
-        {live && shown === 'round' && <Button key="picks" label="Yes chef: take your picks" onPress={() => send($, PICKS)} />}
-        {live && shown === 'round' && <Button key="skip" label="Fire: skip to the ticket" onPress={() => send($, SKIP)} />}
-        {live && shown === 'ticket' && <Button key="go" label="Fire" onPress={async () => { fire(); await send($, GO) }} />}
-        {live && shown === 'ticket' && <Button key="edit" label="Edit ticket" onPress={() => editTicket($)} />}
-        {live && waiting && <Button key="fire" label="Fire: use your picks" onPress={() => send($, FIRE)} />}
-        {live && lesson && <Button key="save" label="Save lesson" onPress={() => send($, SAVE)} />}
-        {off && <Button key="on" label="Turn on" dimColor onPress={() => setOff($, false)} />}
-        {due && live && <Text dimColor>· rules check due</Text>}
-        {due && live && <Button key="check" label="Check now" dimColor onPress={() => runCheck($)} />}
+      <Box key="yes-chef" columnGap={1} alignItems="center">
+        <Box flexGrow={1} flexShrink={1}>
+          <Text wrap="truncate-end">
+            <Text bold>Yes Chef</Text> · {ask.words}
+          </Text>
+        </Box>
+        {ask.main}
+        {ask.other}
       </Box>
     )
     return below ? (
-      <Box flexDirection="column">
+      <Box flexDirection="column" rowGap={1}>
         {below}
         {mine}
       </Box>
