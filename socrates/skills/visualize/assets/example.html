@@ -1,0 +1,505 @@
+<title>One claim, six pictures</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Six picture-first explainers that follow one health insurance claim, an MRI billed at $1,200: a money flow diagram, a swimlane process map with a drill-down into the payer's checks, a stock-and-flow diagram of the denial and rework loop, small multiples and a paired trace comparing cases, a timeline of a clean versus a denied claim, and the structure of a remittance. Each can be walked step by step. A worked example for a visual explainer skill, with made-up numbers.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<!--
+  Worked example for the visualize skill. Copy the structure, not the content:
+  1. One model at the top of the script holds every rule and number. CHECKS run on load.
+  2. Each view = headline that states the takeaway, one hero picture, a caption, then Walk, Push, Redraw, optional Check.
+  3. Visual vocabulary is fixed for the whole page: plan = blue, patient = amber, provider = plum, lost or denied = red.
+  4. Step titles reuse the labels on the picture. Terms in captions and parts of the picture both jump to their step.
+  5. Mark boxes class="node" and arrows class="edge" so scripts/check.js can count them against the budget.
+-->
+<style>
+/* Layout: one narrow column, phone first. A picture leads every view. A dollar keeps one color by who carries it. */
+:root {
+  --bg:#f2f4f1; --surface:#ffffff; --ink:#17201d; --soft:#55615c; --line:#d5dbd6; --accent:#2b4fd6;
+  --payer:#2f55d4; --patient:#c47f12; --prov:#8a5a9c; --bad:#c0392f; --bad-bg:#fcebeb; --lane:#e7ebe7;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg:#121614; --surface:#1b211e; --ink:#e9eeea; --soft:#9daaa3; --line:#333d38; --accent:#8ea6ff;
+  --payer:#7f9bff; --patient:#e5ad4c; --prov:#c79ad8; --bad:#f0857c; --bad-bg:#451a16; --lane:#1f2622; color-scheme:dark } }
+:root[data-theme="dark"] {
+  --bg:#121614; --surface:#1b211e; --ink:#e9eeea; --soft:#9daaa3; --line:#333d38; --accent:#8ea6ff;
+  --payer:#7f9bff; --patient:#e5ad4c; --prov:#c79ad8; --bad:#f0857c; --bad-bg:#451a16; --lane:#1f2622; color-scheme:dark }
+* { box-sizing:border-box; }
+body { background:var(--bg); color:var(--ink); font:16px/1.55 var(--body); }
+.wrap { max-width:600px; margin:0 auto; padding-block:20px 48px; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); display:flex; flex-direction:column; gap:16px; }
+h1 { font:600 26px/1.2 var(--display); margin:0; text-wrap:balance; }
+h2 { font:600 21px/1.25 var(--display); margin:0; text-wrap:balance; }
+p { margin:0; } .soft { color:var(--soft); } .small { font-size:14px; }
+.tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.tabs a { text-align:center; text-decoration:none; color:var(--soft); border:1px solid var(--line); border-radius:8px; padding:9px 2px; font-size:14px; font-weight:500; background:var(--surface); }
+.tabs a[aria-current="true"] { color:var(--surface); background:var(--ink); border-color:var(--ink); }
+.key { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:13px; color:var(--soft); }
+.key i { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+.view { display:flex; flex-direction:column; gap:14px; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+figure { margin:0; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 8px 14px; display:flex; flex-direction:column; gap:10px; }
+figure svg { width:100%; height:auto; display:block; }
+figcaption { padding:0 8px; } figcaption.tall { min-height:4.6em; } figcaption b { font-weight:600; }
+.tag { align-self:flex-start; margin:0 8px; font-size:12px; color:var(--soft); border:1px dashed var(--line); border-radius:999px; padding:1px 10px; }
+.stepper { display:flex; align-items:center; gap:8px; padding:0 8px; }
+.stepper span { flex:1; text-align:center; font-size:13px; color:var(--soft); }
+button { font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:8px 14px; min-height:44px; cursor:pointer; }
+button:hover:not(:disabled) { border-color:var(--soft); } button:disabled { opacity:.4; cursor:default; }
+button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+button.on { border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+button.right { border-color:var(--payer); color:var(--payer); } button.wrong { border-color:var(--bad); color:var(--bad); }
+button.term { display:inline; min-height:0; padding:0; border:0; border-radius:2px; background:none; color:var(--accent); text-decoration:underline; text-decoration-style:dotted; text-underline-offset:3px; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; } .chips button { min-height:38px; padding:6px 12px; font-size:14px; }
+label.row { display:flex; justify-content:space-between; gap:12px; font-size:14px; color:var(--soft); }
+label.row b { color:var(--ink); font-weight:500; font-family:var(--mono); }
+input[type=range] { width:100%; accent-color:var(--accent); margin:2px 0 8px; }
+.rows { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:5px 8px; align-items:baseline; font-size:14px; }
+.rows i { width:11px; height:11px; border-radius:3px; display:inline-block; }
+.rows .amt { font-family:var(--mono); font-variant-numeric:tabular-nums; text-align:right; }
+.rows .code { font-family:var(--mono); font-size:12px; color:var(--soft); }
+.grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.case { padding:12px; gap:8px; } .case h3 { font:600 14px/1.3 var(--body); margin:0; min-height:2.6em; } .case .rows { font-size:13px; }
+.ladder { margin:0; padding-left:20px; display:grid; gap:6px; } .ladder small { color:var(--soft); display:block; }
+.redraw { border-style:dashed; background:none; } .redraw b { font-weight:600; }
+details { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 16px; }
+summary { cursor:pointer; font-weight:500; } details > div { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+.opts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.next { align-self:flex-start; text-decoration:none; color:var(--accent); font-weight:500; padding:8px 0; }
+#broken { color:var(--bad); font-weight:600; }
+/* diagram marks */
+svg text { font-family:var(--body); fill:var(--ink); font-size:13px; } svg text.s { fill:var(--soft); font-size:12.5px; } svg text.m { font-family:var(--mono); font-size:12.5px; } svg text.h { font-weight:600; }
+svg text.onc { fill:var(--surface); font-family:var(--mono); font-weight:500; } svg text.red { fill:var(--bad); font-weight:600; }
+.f-payer { fill:var(--payer); } .f-patient { fill:var(--patient); } .f-prov { fill:var(--prov); } .f-bad { fill:var(--bad); } .f-ink { fill:var(--ink); }
+.s-payer { stroke:var(--payer); } .s-prov { stroke:var(--prov); } .s-soft { stroke:var(--soft); } .s-bad { stroke:var(--bad); }
+.rib { opacity:.3; } .pipe { fill:none; stroke-linecap:butt; } .seg { fill:none; stroke-width:6; stroke-linecap:round; }
+.frame { fill:none; stroke:var(--soft); stroke-width:1; } .frame.in { fill:var(--lane); stroke:none; }
+.stock rect { fill:var(--surface); stroke:var(--ink); stroke-width:1.2; }
+.lanebg { fill:var(--lane); } .dot { fill:var(--surface); stroke:var(--ink); stroke-width:1.6; }
+.node rect { fill:var(--surface); stroke:var(--soft); stroke-width:1; } [data-go], .node.tap { cursor:pointer; }
+.node.stop rect { fill:var(--bad-bg); stroke:var(--bad); stroke-width:1.6; } .node.stop text { fill:var(--bad); font-weight:600; }
+.edge path { fill:none; stroke:var(--ink); stroke-width:1.4; } .edge polygon { fill:var(--ink); }
+.edge.red path { stroke:var(--bad); } .edge.red polygon { fill:var(--bad); }
+.loop path { fill:none; stroke:var(--bad); stroke-width:1.4; stroke-dasharray:5 4; } .loop polygon { fill:var(--bad); } .loop text { fill:var(--bad); }
+.note path { fill:none; stroke:var(--soft); stroke-width:1; stroke-dasharray:3 3; }
+svg g, svg path, svg rect { transition:opacity .25s; } .dim { opacity:.14; }
+@media (prefers-reduced-motion: reduce) { svg g, svg path, svg rect { transition:none; } }
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <h1>One claim, six pictures</h1>
+    <p class="soft">Follow one claim, an MRI billed at $1,200, through six kinds of picture. Each shows the whole idea first. Then you can walk through it and push on it.</p>
+    <div class="key" aria-label="Color key"><span><i style="background:var(--payer)"></i>Plan</span><span><i style="background:var(--patient)"></i>Patient</span><span><i style="background:var(--prov)"></i>Provider</span><span><i style="background:var(--bad)"></i>Denied or lost</span></div>
+  </header>
+  <p id="broken" class="card" hidden>This page failed its own checks, so nothing below can be trusted.</p>
+  <nav class="tabs" aria-label="Pictures"><a href="#flow">Flow</a><a href="#process">Process</a><a href="#system">System</a><a href="#cases">Cases</a><a href="#timeline">Timeline</a><a href="#structure">Structure</a></nav>
+
+  <section class="view" id="v-flow">
+    <h2>The bill is cut twice before the plan pays</h2>
+    <figure id="flFigure">
+      <div id="flFig"></div>
+      <figcaption class="tall" id="flCap" aria-live="polite"></figcaption>
+      <div class="stepper" id="flStep"></div>
+    </figure>
+    <div class="card">
+      <p class="small soft">Push on it</p>
+      <div>
+        <label class="row" for="flAllowed"><span>Contract allows</span><b id="flAllowedOut"></b></label>
+        <input type="range" id="flAllowed" min="400" max="1200" step="50" value="800">
+        <label class="row" for="flDed"><span>Deductible the patient still owes</span><b id="flDedOut"></b></label>
+        <input type="range" id="flDed" min="0" max="1500" step="50" value="300">
+        <label class="row" for="flCoins"><span>Patient's coinsurance</span><b id="flCoinsOut"></b></label>
+        <input type="range" id="flCoins" min="0" max="40" step="5" value="20">
+      </div>
+      <div class="rows" id="flRows"></div>
+    </div>
+    <p class="card redraw"><span><b>Redraw it.</b> Put the page away and sketch three rows: the bill, what the contract allows, and who ends up with each piece.</span></p>
+    <details><summary>Test yourself (optional)</summary><div>
+      <p>Same claim, but the patient still has $1,000 of deductible left. What does the plan pay?</p>
+      <div class="opts"><button data-q="fl" data-v="0">$0</button><button data-q="fl" data-v="160">$160</button><button data-q="fl" data-v="640">$640</button></div>
+      <p id="flQ" aria-live="polite"></p>
+    </div></details>
+    <a class="next" href="#process">Next: Process →</a>
+  </section>
+
+  <section class="view" id="v-process" hidden>
+    <h2>The first check a claim fails decides what comes back</h2>
+    <div class="card">
+      <p class="small soft">What's wrong with this claim?</p>
+      <div class="chips" id="prChips"></div>
+    </div>
+    <figure>
+      <div id="prFig"></div>
+      <figcaption class="tall" id="prCap" aria-live="polite"></figcaption>
+    </figure>
+    <figure>
+      <p class="small soft" style="padding:0 8px">Inside "Four checks"</p>
+      <div id="prDetail"></div>
+    </figure>
+    <p class="small soft">The order and the exact checks vary by payer. This is the common shape.</p>
+    <p class="card redraw"><span><b>Redraw it.</b> Three lanes, one line straight down the middle, and two arrows that come back to the provider.</span></p>
+    <a class="next" href="#system">Next: System →</a>
+  </section>
+
+  <section class="view" id="v-system" hidden>
+    <h2>A denial is a detour with a leak</h2>
+    <figure id="syFigure">
+      <p class="tag">Made-up practice: 1,000 claims a month at $400</p>
+      <div id="syFig"></div>
+      <figcaption class="tall" id="syCap" aria-live="polite"></figcaption>
+      <div class="stepper" id="syStep"></div>
+    </figure>
+    <div class="card">
+      <p class="small soft">Push on it</p>
+      <div>
+        <label class="row" for="syD"><span>Claims denied on first pass</span><b id="syDOut"></b></label>
+        <input type="range" id="syD" min="0" max="30" step="1" value="12">
+        <label class="row" for="syW"><span>Denials that staff rework</span><b id="syWOut"></b></label>
+        <input type="range" id="syW" min="0" max="100" step="10" value="50">
+      </div>
+      <div class="chips"><button data-sy="12,50">Today</button><button data-sy="12,100">Rework every denial</button><button data-sy="6,50">Halve the denials</button></div>
+      <div class="rows" id="syRows"></div>
+      <p class="small soft">Assumes 60% of reworked denials get paid and each costs $40 to rework.</p>
+    </div>
+    <div class="card">
+      <p class="small soft">Where to push, weakest to strongest</p>
+      <ol class="ladder">
+        <li>Work denials faster<small>Speeds the detour. The leak stays.</small></li>
+        <li>Catch errors before the claim goes out<small>Shrinks the detour itself.</small></li>
+        <li>Change what the contract requires<small>Removes the reason for the denial.</small></li>
+      </ol>
+    </div>
+    <p class="card redraw"><span><b>Redraw it.</b> One wide pipe down, one side tank, a thin pipe back, a drip out the bottom, and a dashed arrow that feeds the tank.</span></p>
+    <a class="next" href="#cases">Next: Cases →</a>
+  </section>
+
+  <section class="view" id="v-cases" hidden>
+    <h2>A $0 payment can mean two opposite things</h2>
+    <p class="soft">$1,200 billed, $800 contract rate, 20% coinsurance in every case. All four are drawn to one scale.</p>
+    <div class="grid2" id="caGrid"></div>
+    <figure>
+      <div id="caTrace"></div>
+      <figcaption><b>Cases 3 and 4, check by check.</b> Both end with the plan paying $0. They part ways at authorization: case 3 stops there and the provider carries everything; case 4 passes and the patient owes the $800.</figcaption>
+    </figure>
+    <p class="card redraw"><span><b>Redraw it.</b> Two columns, eight checks. Mark the one row where the columns stop matching.</span></p>
+    <details><summary>Test yourself (optional)</summary><div>
+      <p>Deductible already met, and a better contract that allows $1,000. What does the plan pay?</p>
+      <div class="opts"><button data-q="ca" data-v="640">$640</button><button data-q="ca" data-v="800">$800</button><button data-q="ca" data-v="1000">$1,000</button></div>
+      <p id="caQ" aria-live="polite"></p>
+    </div></details>
+    <a class="next" href="#timeline">Next: Timeline →</a>
+  </section>
+
+  <section class="view" id="v-timeline" hidden>
+    <h2>One denial turns two weeks into two months</h2>
+    <figure>
+      <p class="tag">Illustrative days</p>
+      <div id="tiFig"></div>
+      <figcaption><b>Same claim, same clock.</b> The clean claim is paid on day 16. Denied once, it waits with the provider for three weeks of rework, then starts the payer's clock again and is paid on day 58.</figcaption>
+    </figure>
+    <p class="card redraw"><span><b>Redraw it.</b> Two lines on one ruler. Color the stretch where the claim sits with the provider.</span></p>
+    <a class="next" href="#structure">Next: Structure →</a>
+  </section>
+
+  <section class="view" id="v-structure" hidden>
+    <h2>A remittance explains every dollar in two codes</h2>
+    <figure>
+      <div id="stFig"></div>
+      <figcaption id="stCap"></figcaption>
+    </figure>
+    <p class="small soft">This is the remittance for the claim as it is set on the Flow tab. Change the sliders there and it changes here.</p>
+    <p class="card redraw"><span><b>Redraw it.</b> Three boxes inside each other, then one line per adjustment: who, why, how much.</span></p>
+    <a class="next" href="#flow">Back to: Flow →</a>
+  </section>
+</div>
+
+<script>
+// ---------- The model: the only place the rules live ----------
+var BILLED = 1200;
+function adjudicate(allowed, dedLeft, coinsPct) {
+  var writeoff = BILLED - allowed, ded = Math.min(allowed, dedLeft);
+  var coins = Math.round((allowed - ded) * coinsPct) / 100;
+  return { allowed: allowed, writeoff: writeoff, ded: ded, coins: coins, patient: ded + coins, plan: allowed - ded - coins };
+}
+function reworkLoop(deniedPct, reworkedPct) {
+  var total = 400000, claims = 1000, overturn = 0.6, costEach = 40, d = deniedPct / 100, w = reworkedPct / 100, late = d * w * overturn;
+  return { total: total, onTime: Math.round(total * (1 - d)), denied: Math.round(total * d), late: Math.round(total * late), lost: Math.round(total * (d - late)), cost: Math.round(claims * d * w * costEach) };
+}
+var DAYS = { sent: 2, answer: 16, resent: 37, paidLate: 58 };   // illustrative
+var CHECKS = [
+  function () { var r = adjudicate(800, 300, 20); return r.plan === 400 && r.patient === 400 && r.writeoff === 400; },
+  function () { var r = adjudicate(800, 0, 20); return r.plan === 640 && r.patient === 160; },
+  function () { var r = adjudicate(800, 1000, 20); return r.plan === 0 && r.patient === 800; },
+  function () { return adjudicate(1000, 0, 20).plan === 800; },
+  function () { var r = reworkLoop(12, 50); return r.onTime === 352000 && r.late === 14400 && r.lost === 33600 && r.cost === 2400; },
+  function () { var r = reworkLoop(12, 100); return r.lost === 19200 && r.cost === 4800; },
+  function () { var r = reworkLoop(6, 50); return r.lost === 16800 && r.cost === 1200; },
+  function () { return DAYS.paidLate - DAYS.answer === 42; }
+];
+var OK = CHECKS.every(function (f) { try { return f() === true; } catch (e) { return false; } });
+
+// ---------- Helpers ----------
+function $(id) { return document.getElementById(id); }
+function usd(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
+function r1(n) { return Math.round(n * 10) / 10; }
+function rect(x, y, w, h, cls) { return w > 0 ? '<rect x="' + r1(x) + '" y="' + y + '" width="' + r1(w) + '" height="' + h + '" rx="2" class="' + cls + '"/>' : ""; }
+function ribbon(x0, w0, y0, x1, w1, y1, cls) {
+  if (w0 <= 0) return ""; var m = (y0 + y1) / 2;
+  return '<path class="rib ' + cls + '" d="M' + r1(x0) + ',' + y0 + ' C' + r1(x0) + ',' + m + ' ' + r1(x1) + ',' + m + ' ' + r1(x1) + ',' + y1 + ' L' + r1(x1 + w1) + ',' + y1 + ' C' + r1(x1 + w1) + ',' + m + ' ' + r1(x0 + w0) + ',' + m + ' ' + r1(x0 + w0) + ',' + y0 + ' Z"/>';
+}
+function txt(x, y, s, cls, anchor) { return '<text x="' + r1(x) + '" y="' + y + '"' + (cls ? ' class="' + cls + '"' : "") + (anchor ? ' text-anchor="' + anchor + '"' : "") + '>' + s + '</text>'; }
+function head(x, y, d) {
+  var p = d === "d" ? [x - 4, y - 7, x + 4, y - 7] : d === "u" ? [x - 4, y + 7, x + 4, y + 7] : d === "r" ? [x - 7, y - 4, x - 7, y + 4] : [x + 7, y - 4, x + 7, y + 4];
+  return '<polygon points="' + p[0] + ',' + p[1] + ' ' + p[2] + ',' + p[3] + ' ' + x + ',' + y + '"/>';
+}
+function svg(w, h, label, body) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + label + '">' + body + '</svg>'; }
+function term(step, word) { return '<button class="term" data-go="' + step + '">' + word + '</button>'; }
+function rows(node, list) {
+  node.textContent = "";
+  list.forEach(function (r) {
+    var i = document.createElement("i"); i.style.background = "var(--" + r[0] + ")"; node.appendChild(i);
+    var s = document.createElement("span"); s.textContent = r[1]; if (r[3]) { var c = document.createElement("span"); c.className = "code"; c.textContent = "  " + r[3]; s.appendChild(c); } node.appendChild(s);
+    var a = document.createElement("span"); a.className = "amt"; a.textContent = r[2]; node.appendChild(a);
+  });
+}
+// A stepper: 0 is the whole picture. Terms in the caption and parts of the picture call go(n).
+function stepper(host, figure, count, onChange) {
+  var i = 0, back = document.createElement("button"), label = document.createElement("span"), next = document.createElement("button");
+  back.textContent = "Back";
+  function set(n) { i = Math.max(0, Math.min(count, n)); back.disabled = i === 0; next.textContent = i === 0 ? "Walk it" : i === count ? "Whole picture" : "Next"; label.textContent = i === 0 ? "Whole picture" : "Step " + i + " of " + count; onChange(i); }
+  back.addEventListener("click", function () { set(i - 1); }); next.addEventListener("click", function () { set(i === count ? 0 : i + 1); });
+  figure.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest("[data-go]"); if (t) set(+t.getAttribute("data-go")); });
+  host.appendChild(back); host.appendChild(label); host.appendChild(next); set(0);
+}
+function claimNow() { return adjudicate(+$("flAllowed").value, +$("flDed").value, +$("flCoins").value); }
+
+// ---------- Flow: where a quantity goes ----------
+function flowSVG(r, o) {
+  var W = o.W, c = o.compact, pad = c ? 4 : 16, g = c ? 4 : 8, G = c ? 8 : 14, bh = c ? 12 : 20, y0 = c ? 6 : 28, dy = c ? 40 : 78;
+  var k = (W - 2 * pad - 2 * g - G) / BILLED, y1 = y0 + bh + dy, y2 = y1 + bh + dy, H = y2 + bh + (c ? 6 : 34), s = o.step || 0;
+  var grp = function (t) { return '<g' + (c ? "" : ' data-go="' + t + '"') + (s && t > s ? ' class="dim"' : "") + '>'; };
+  var x = pad, a = "", lab = "";
+  a += grp(1) + rect(x, y0, BILLED * k, bh, "f-ink") + (c ? "" : txt(x, y0 - 9, "Billed", "h") + txt(x + 46, y0 - 9, usd(BILLED), "m")) + '</g>';
+  if (o.denied) {
+    a += '<g>' + ribbon(x, BILLED * k, y0 + bh, x, BILLED * k, y2, "f-bad") + rect(x, y2, BILLED * k, bh, "f-bad") + '</g>';
+    return svg(W, H, o.label, a);
+  }
+  var aw = r.allowed * k, ww = r.writeoff * k, wx = x + aw + 2 * g + G;
+  a += grp(2) + ribbon(x, aw, y0 + bh, x, aw, y1, "f-ink") + ribbon(x + aw, ww, y0 + bh, wx, ww, y1, "f-prov") + rect(x, y1, aw, bh, "f-ink") + rect(wx, y1, ww, bh, "f-prov");
+  if (!c) a += txt(x, y1 - 9, "Contract allows", "h") + txt(x + 104, y1 - 9, usd(r.allowed), "m") + (r.writeoff > 0 ? txt(W - pad, y1 - 9, "Written off " + usd(r.writeoff), "s", "end") : "");
+  a += '</g>';
+  var pw = r.plan * k, cw = r.coins * k, dw = r.ded * k, px = x, cx = px + pw + g, dx = cx + cw + g;
+  a += grp(3) + ribbon(x, pw, y1 + bh, px, pw, y2, "f-payer") + ribbon(x + pw, cw, y1 + bh, cx, cw, y2, "f-patient") + ribbon(x + pw + cw, dw, y1 + bh, dx, dw, y2, "f-patient") + ribbon(wx, ww, y1 + bh, wx, ww, y2, "f-prov");
+  a += rect(px, y2, pw, bh, "f-payer") + rect(cx, y2, cw, bh, "f-patient") + rect(dx, y2, dw, bh, "f-patient") + rect(wx, y2, ww, bh, "f-prov");
+  if (!c) {
+    var ly = y2 + bh + 16;
+    [[px, pw, "Plan pays", r.plan, 62], [cx, cw, "Coins.", r.coins, 46], [dx, dw, "Deduct.", r.ded, 50], [wx, ww, "Provider", r.writeoff, 56]].forEach(function (b) {
+      if (b[1] >= b[4]) lab += txt(b[0] + b[1] / 2, ly, b[2], "s", "middle") + txt(b[0] + b[1] / 2, ly + 15, usd(b[3]), "m", "middle");
+    });
+  }
+  a += lab + '</g>';
+  return svg(W, H, o.label, a);
+}
+function claimRows(r) {
+  return [["payer", "Plan pays", usd(r.plan)], ["patient", "Patient owes", usd(r.patient), r.ded && r.coins ? "PR-1 + PR-2" : r.ded ? "PR-1" : r.coins ? "PR-2" : ""], ["prov", "Provider writes off", usd(r.writeoff), "CO-45"]];
+}
+var flI = 0;
+function flRender() {
+  var r = claimNow(), c = +$("flCoins").value;
+  $("flAllowedOut").textContent = usd(r.allowed); $("flDedOut").textContent = usd(+$("flDed").value); $("flCoinsOut").textContent = c + "%";
+  $("flFig").innerHTML = flowSVG(r, { W: 360, step: flI, label: "Flow of the billed amount to the plan, the patient and the provider write-off" });
+  rows($("flRows"), claimRows(r));
+  var caps = [
+    "Read it top to bottom. The " + term(1, "bill") + " is cut first by what the " + term(2, "contract allows") + ", then by what the " + term(3, "patient owes") + ". The plan ends up paying " + usd(r.plan) + " of " + usd(BILLED) + ".",
+    "<b>Billed.</b> The provider charges " + usd(BILLED) + " for the MRI. It's a list price, and almost nobody pays it.",
+    "<b>Contract allows.</b> The plan and provider agreed this service is worth " + usd(r.allowed) + ". The other " + usd(r.writeoff) + " is written off. Nobody pays it.",
+    "<b>Patient owes, plan pays.</b> The deductible comes off first (" + usd(r.ded) + "). What's left is split: the patient pays " + c + "% (" + usd(r.coins) + ") and the plan pays the rest." + (r.plan === 0 ? " Here the plan pays nothing, and it still isn't a denial." : "")
+  ];
+  $("flCap").innerHTML = caps[flI];
+}
+
+// ---------- Process: who does what, in what order ----------
+var INNER = [
+  ["Eligibility", "Covered on the visit date?", "fail: reason 27"],
+  ["Timely filing", "Sent inside the filing window?", "fail: CO-29"],
+  ["Coding", "Do the codes fit together?", "fail: CO-97"],
+  ["Authorization", "Approval on file, if needed?", "fail: CO-197"]
+];
+var DEFECTS = [
+  { name: "Nothing", at: "none", text: "<b>A clean claim goes straight down.</b> It passes the front door and all four checks, gets priced, and the plan pays. The cuts made along the way are adjustments, not denials." },
+  { name: "Missing member ID", at: "door", text: "<b>Rejected at the front door.</b> It never enters adjudication, so there's no denial code and it won't show in denial reports. Fix it and resend." },
+  { name: "Coverage ended", at: 0, text: "<b>Denied at eligibility.</b> The MRI came after coverage ended. The plan owes nothing; the bill goes to the right payer or to the patient." },
+  { name: "Ten months late", at: 1, text: "<b>Denied at timely filing.</b> Past the filing limit. In network, the provider usually absorbs all of it. Nothing below this check is ever looked at." },
+  { name: "Bundled codes", at: 2, text: "<b>Denied at coding.</b> One service on the claim is already included in another. The provider absorbs that line." },
+  { name: "No prior approval", at: 3, text: "<b>Denied at authorization.</b> An MRI often needs approval in advance, and none is on file. The provider absorbs it unless an appeal succeeds. It was preventable on the day the scan was booked." }
+];
+var STAGE = { door: "<b>Front door.</b> Can the payer read the claim? Format and required fields. A failure here is a rejection, not a denial.", checks: "<b>Four checks.</b> Four questions in order, shown in the picture underneath. The first one the claim fails ends the run.", price: "<b>Price, benefits.</b> The contract rate replaces the bill, then the deductible and coinsurance are applied.", pay: "<b>Pay and remit.</b> Payment goes out with a remittance that explains every dollar." };
+function node(k, cx, y, label, w, extra) { w = w || 100; return '<g class="node' + (extra || "") + '" data-k="' + k + '"><rect x="' + (cx - w / 2) + '" y="' + y + '" width="' + w + '" height="36" rx="6"/>' + txt(cx, y + 22.5, label, "", "middle") + '</g>'; }
+function edge(k, d, h, cls) { return '<g class="edge' + (cls || "") + '" data-k="' + k + '"><path d="' + d + '"/>' + head(h[0], h[1], h[2]) + '</g>'; }
+function processSVG(r) {
+  var a = '<rect class="lanebg" x="126" y="30" width="108" height="298" rx="10"/>';
+  a += txt(62, 20, "Provider", "s h", "middle") + txt(180, 20, "Payer", "s h", "middle") + txt(300, 20, "Patient", "s h", "middle");
+  a += node("base", 62, 40, "Claim sent") + edge("base", "M112,58 H124", [130, 58, "r"]);
+  a += node("door", 180, 40, "Front door", 100, " tap") + edge("c0", "M180,76 V114", [180, 120, "d"]) + node("checks", 180, 120, "Four checks", 100, " tap") +
+    edge("c1", "M180,156 V194", [180, 200, "d"]) + node("price", 180, 200, "Price, benefits", 100, " tap") + edge("c2", "M180,236 V274", [180, 280, "d"]) + node("pay", 180, 280, "Pay and remit", 100, " tap");
+  a += edge("rej", "M130,68 H120 V130 H118", [112, 130, "l"], " red") + node("rej", 62, 112, "Rejected") + edge("rej", "M62,112 V82", [62, 76, "u"]) + '<g data-k="rej">' + txt(70, 99, "resend", "s") + '</g>';
+  a += edge("den", "M130,138 H120 V202 H118", [112, 202, "l"], " red") + node("den", 62, 184, "Denied") + edge("den", "M12,202 H5 V58 H6", [12, 58, "r"]) + '<g data-k="den">' + txt(16, 171, "resend", "s") + txt(62, 238, "or write off", "s", "middle") + '</g>';
+  a += edge("out", "M180,316 V330 H62 V338", [62, 344, "d"]) + edge("out", "M180,330 H300 V338", [300, 344, "d"]) + node("out", 62, 344, "Paid " + usd(r.plan)) + node("out", 300, 344, "Bill for " + usd(r.patient));
+  return svg(360, 392, "Swimlane map: a claim goes from the provider through the payer's front door, four checks, pricing and payment, with rejected and denied paths returning to the provider", a);
+}
+function detailSVG() {
+  var a = "";
+  INNER.forEach(function (c, i) {
+    var y = 10 + i * 50;
+    a += '<g class="node" data-i="' + i + '"><rect x="16" y="' + y + '" width="124" height="34" rx="6"/>' + txt(78, y + 21.5, c[0], "", "middle") + txt(152, y + 14, c[1], "") + txt(152, y + 30, c[2], "s m") + '</g>';
+    if (i < 3) a += '<g class="edge" data-i="' + i + '"><path d="M78,' + (y + 34) + ' V' + (y + 44) + '"/>' + head(78, y + 50, "d") + '</g>';
+  });
+  return svg(360, 204, "The four checks in order: eligibility, timely filing, coding and authorization, each with the question it asks and the denial code a failure returns", a);
+}
+function prShow(d) {
+  var on = { base: 1, door: 1 }, inner = typeof d.at === "number";
+  if (d.at === "door") on.rej = 1; else { on.c0 = 1; on.checks = 1; if (inner) on.den = 1; else { on.c1 = on.price = on.c2 = on.pay = on.out = 1; } }
+  $("prFig").querySelectorAll("[data-k]").forEach(function (e) {
+    var k = e.getAttribute("data-k"); e.classList.toggle("dim", !on[k]);
+    e.classList.toggle("stop", (d.at === "door" && k === "door") || (inner && k === "checks"));
+  });
+  $("prDetail").querySelectorAll("[data-i]").forEach(function (e) {
+    var i = +e.getAttribute("data-i"), isNode = e.classList.contains("node");
+    e.classList.toggle("dim", d.at === "door" || (inner && (isNode ? i > d.at : i >= d.at)));
+    e.classList.toggle("stop", inner && isNode && i === d.at);
+  });
+  $("prCap").innerHTML = d.text;
+}
+function prInit() {
+  $("prFig").innerHTML = processSVG(claimNow()); $("prDetail").innerHTML = detailSVG();
+  DEFECTS.forEach(function (d, i) {
+    var b = document.createElement("button"); b.textContent = d.name; if (i === 0) b.className = "on";
+    b.addEventListener("click", function () { $("prChips").querySelectorAll("button").forEach(function (x) { x.className = ""; }); b.className = "on"; prShow(d); });
+    $("prChips").appendChild(b);
+  });
+  $("prFig").addEventListener("click", function (e) { var n = e.target.closest && e.target.closest(".node.tap"); if (n) $("prCap").innerHTML = STAGE[n.getAttribute("data-k")]; });
+  prShow(DEFECTS[0]);
+}
+
+// ---------- System: stocks, flows and a loop ----------
+function stock(x, y, w, h, title, amt) { return '<g class="stock"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6"/>' + txt(x + w / 2, y + 18, title, "s", "middle") + txt(x + w / 2, y + 36, amt, "m h", "middle") + '</g>'; }
+function pipe(d, w, cls) { return w > 0 ? '<path class="pipe ' + cls + '" d="' + d + '" stroke-width="' + r1(Math.max(w, 2)) + '"/>' : ""; }
+function systemSVG(r, s) {
+  var k = 56 / r.total, grp = function (t) { return '<g data-go="' + t + '"' + (s && t > s ? ' class="dim"' : "") + '>'; };
+  var a = grp(1) + pipe("M140,62 C140,170 110,170 110,276", r.onTime * k, "s-payer") + txt(16, 196, "on time", "s") + txt(16, 212, usd(r.onTime), "m") +
+    stock(100, 16, 160, 46, "Claims sent", usd(r.total)) + stock(16, 276, 190, 48, "Collected", usd(r.onTime + r.late)) + '</g>';
+  a += grp(2) + pipe("M222,62 C222,96 288,88 288,120", r.denied * k, "s-soft") + pipe("M232,150 C190,150 172,200 172,276", r.late * k, "s-soft") +
+    (r.late > 0 ? txt(204, 226, "late", "s") + txt(204, 242, usd(r.late), "m") : "") + stock(232, 120, 112, 52, "Denied", usd(r.denied)) + '</g>';
+  a += grp(3) + pipe("M300,172 V276", r.lost * k, "s-bad") + stock(232, 276, 112, 48, "Never collected", usd(r.lost)) + '</g>';
+  a += '<g data-go="4" class="loop' + (s && s < 4 ? " dim" : "") + '"><path d="M338,120 C352,84 326,58 272,53"/>' + head(266, 52, "l") + txt(350, 26, "more rework,", "s", "end") + txt(350, 41, "more denials", "s", "end") + '</g>';
+  return svg(360, 336, "Stock and flow diagram: claims sent flow to collected cash, with a detour through denied claims that returns late or leaks away as never collected", a);
+}
+var syI = 0;
+function syRender() {
+  var d = +$("syD").value, w = +$("syW").value, r = reworkLoop(d, w);
+  $("syDOut").textContent = d + " in 100"; $("syWOut").textContent = w + "%";
+  $("syFig").innerHTML = systemSVG(r, syI);
+  rows($("syRows"), [["payer", "Collected on time", usd(r.onTime)], ["soft", "Collected late", usd(r.late)], ["bad", "Never collected", usd(r.lost)], ["line", "Monthly cost of rework", usd(r.cost)]]);
+  var caps = [
+    "Pipe width is money. Most is " + term(1, "collected on time") + ". What's " + term(2, "denied") + " takes a detour, part of it is " + term(3, "never collected") + ", and the detour " + term(4, "feeds itself") + ". This month " + usd(r.lost) + " never arrives.",
+    "<b>Collected on time.</b> Clean claims are paid once: " + usd(r.onTime) + " of " + usd(r.total) + ".",
+    "<b>Denied.</b> " + usd(r.denied) + " is denied and waits. Staff rework " + w + "% of it, and " + usd(r.late) + " comes back weeks late.",
+    "<b>Never collected.</b> Some denials are never reworked and some are upheld. " + usd(r.lost) + " is gone, however fast the team works.",
+    "<b>More rework, more denials.</b> Time spent on rework is time not spent checking claims before they go out, which creates the next batch of denials."
+  ];
+  $("syCap").innerHTML = caps[syI];
+}
+
+// ---------- Cases: look-alikes on one scale, then a paired trace ----------
+function traceSVG() {
+  var steps = ["Front door", "Eligibility", "Timely filing", "Coding", "Authorization", "Pricing", "Benefits", "Payment"];
+  var c3 = ["pass", "pass", "pass", "pass", "FAIL", "not reached", "not reached", "not reached"], c4 = ["pass", "pass", "pass", "pass", "pass", "$400 off", "$800 to patient", "$0 from plan"];
+  var a = txt(196, 18, "Case 3", "h", "middle") + txt(296, 18, "Case 4", "h", "middle") + txt(196, 33, "no approval", "s", "middle") + txt(296, 33, "$1,000 deductible", "s", "middle");
+  a += '<rect x="8" y="149" width="344" height="26" rx="4" class="frame"/>' + txt(16, 190, "first difference", "s");
+  steps.forEach(function (s, i) {
+    var y = 62 + i * 26 + (i > 4 ? 22 : 0);
+    a += txt(16, y, s, i === 4 ? "h" : "") + txt(196, y, c3[i], c3[i] === "FAIL" ? "red" : c3[i] === "not reached" ? "s" : "", "middle") + txt(296, y, c4[i], i > 4 ? "m" : "", "middle");
+  });
+  return svg(360, 284, "Two claims traced through the same eight checks. They match until authorization, where case 3 fails and case 4 passes", a);
+}
+function caInit() {
+  var list = [["1. $300 of deductible left", adjudicate(800, 300, 20), false], ["2. Deductible already met", adjudicate(800, 0, 20), false], ["3. No prior approval on file", null, true], ["4. $1,000 of deductible left", adjudicate(800, 1000, 20), false]];
+  list.forEach(function (c) {
+    var card = document.createElement("div"); card.className = "card case";
+    var h = document.createElement("h3"); h.textContent = c[0]; card.appendChild(h);
+    var f = document.createElement("div"); f.innerHTML = flowSVG(c[1], { W: 160, compact: true, denied: c[2], label: "Flow for case " + c[0] }); card.appendChild(f);
+    var rw = document.createElement("div"); rw.className = "rows"; card.appendChild(rw);
+    rows(rw, c[2] ? [["payer", "Plan pays", "$0"], ["patient", "Patient owes", "$0"], ["bad", "Provider carries", usd(BILLED)]] : [["payer", "Plan pays", usd(c[1].plan)], ["patient", "Patient owes", usd(c[1].patient)], ["prov", "Written off", usd(c[1].writeoff)]]);
+    $("caGrid").appendChild(card);
+  });
+  $("caTrace").innerHTML = traceSVG();
+}
+
+// ---------- Timeline: when things happen, on one clock ----------
+function timelineSVG() {
+  var X = function (d) { return 30 + d * 5; }, a = "", D = DAYS;
+  [0, 14, 28, 42, 56].forEach(function (d, i) { a += '<path d="M' + X(d) + ',40 V178" stroke="var(--line)" stroke-width="1"/>' + txt(X(d), 196, i === 0 ? "day 0" : (d / 7) + " wk", "s", "middle"); });
+  function dot(d, y, label) { return '<circle class="dot" cx="' + X(d) + '" cy="' + y + '" r="5"/>' + txt(X(d), y + 22, label, "s", "middle"); }
+  a += txt(30, 56, "Clean claim", "h") + '<path class="seg s-payer" d="M' + X(D.sent) + ',76 H' + X(D.answer) + '"/>' + dot(D.sent, 76, "sent") + dot(D.answer, 76, "paid");
+  a += '<g class="note"><path d="M' + (X(D.answer) + 12) + ',76 H' + (X(D.paidLate) - 2) + '"/></g>' + txt((X(D.answer) + X(D.paidLate)) / 2, 68, "6 more weeks", "s", "middle");
+  a += txt(30, 120, "Denied once", "h") + '<path class="seg s-payer" d="M' + X(D.sent) + ',140 H' + X(D.answer) + '"/><path class="seg s-prov" d="M' + X(D.answer) + ',140 H' + X(D.resent) + '"/><path class="seg s-payer" d="M' + X(D.resent) + ',140 H' + X(D.paidLate) + '"/>';
+  a += dot(D.sent, 140, "sent") + dot(D.answer, 140, "denied") + dot(D.resent, 140, "resent") + dot(D.paidLate, 140, "paid");
+  a += txt((X(D.answer) + X(D.resent)) / 2, 128, "with provider", "s", "middle");
+  return svg(360, 204, "Timeline on one clock: a clean claim is paid on day 16; the same claim denied once is paid on day 58 after three weeks of provider rework", a);
+}
+
+// ---------- Structure: parts inside parts ----------
+function structureSVG(r) {
+  var list = [["CO", "45 · over contract rate", r.writeoff, "f-prov"]];
+  if (r.ded > 0) list.push(["PR", "1 · deductible", r.ded, "f-patient"]);
+  if (r.coins > 0) list.push(["PR", "2 · coinsurance", r.coins, "f-patient"]);
+  list.push(["PAID", "to the provider", r.plan, "f-payer"]);
+  var bottom = 100 + list.length * 30, a = '<rect x="8" y="8" width="344" height="' + (bottom + 52) + '" rx="10" class="frame"/>' + txt(20, 29, "Remittance", "h");
+  a += '<rect x="20" y="40" width="320" height="' + (bottom + 8) + '" rx="8" class="frame"/>' + txt(32, 61, "Claim · MRI · billed " + usd(BILLED), "");
+  a += '<rect x="32" y="72" width="296" height="' + (bottom - 78) + '" rx="6" class="frame in"/>' + txt(44, 91, "Service line", "s");
+  list.forEach(function (l, i) {
+    var y = 100 + i * 30;
+    a += '<rect x="44" y="' + y + '" width="44" height="22" rx="4" class="' + l[3] + '"/>' + txt(66, y + 15.5, l[0], "onc", "middle") + txt(98, y + 15.5, l[1], "") + txt(316, y + 15.5, usd(l[2]), "m", "end");
+  });
+  a += txt(32, bottom + 26, "CO: provider absorbs · PR: patient owes", "s");
+  return svg(360, bottom + 68, "Structure of a remittance: a claim contains a service line, which lists one adjustment per line with a group code, a reason code and an amount", a);
+}
+function stRender() {
+  var r = claimNow();
+  $("stFig").innerHTML = structureSVG(r);
+  $("stCap").innerHTML = "<b>Who, why, how much.</b> The first code says who carries the amount. The second says why. The lines add up to the " + usd(BILLED) + " billed: " + usd(r.writeoff) + " + " + usd(r.patient) + " + " + usd(r.plan) + ".";
+}
+
+// ---------- Optional checks ----------
+var ANSWERS = {
+  fl: ["0", "Yes. The whole $800 goes to the deductible, so the plan pays $0. It's still a processed claim, not a denial.", "Not quite. Set the deductible slider to $1,000 and look at the bottom row."],
+  ca: ["800", "Yes. $1,000 allowed, nothing to the deductible, and the plan pays 80%.", "Not quite. Start from the contract rate, not the bill, then take the patient's 20%."]
+};
+function quizInit() {
+  document.querySelectorAll("[data-q]").forEach(function (b) {
+    b.addEventListener("click", function () { var a = ANSWERS[b.dataset.q], right = b.dataset.v === a[0]; b.className = right ? "right" : "wrong"; $(b.dataset.q + "Q").textContent = right ? a[1] : a[2]; });
+  });
+}
+
+// ---------- Tabs ----------
+var VIEWS = ["flow", "process", "system", "cases", "timeline", "structure"];
+function showView() {
+  var name = location.hash.replace("#", ""); if (VIEWS.indexOf(name) < 0) name = "flow";
+  if (name === "structure") stRender();
+  if (name === "process") { $("prFig").querySelectorAll('[data-k="out"] text').forEach(function (t, i) { var r = claimNow(); t.textContent = i === 0 ? "Paid " + usd(r.plan) : "Bill for " + usd(r.patient); }); }
+  VIEWS.forEach(function (v) { $("v-" + v).hidden = v !== name; });
+  document.querySelectorAll(".tabs a").forEach(function (a) { a.setAttribute("aria-current", a.getAttribute("href") === "#" + name ? "true" : "false"); });
+  window.scrollTo(0, 0);
+}
+
+if (!OK) { $("broken").hidden = false; VIEWS.forEach(function (v) { $("v-" + v).hidden = true; }); }
+else {
+  ["flAllowed", "flDed", "flCoins"].forEach(function (id) { $(id).addEventListener("input", flRender); });
+  stepper($("flStep"), $("flFigure"), 3, function (i) { flI = i; flRender(); });
+  prInit();
+  $("syD").addEventListener("input", syRender); $("syW").addEventListener("input", syRender);
+  document.querySelectorAll("[data-sy]").forEach(function (b) { b.addEventListener("click", function () { var v = b.dataset.sy.split(","); $("syD").value = v[0]; $("syW").value = v[1]; syRender(); }); });
+  stepper($("syStep"), $("syFigure"), 4, function (i) { syI = i; syRender(); });
+  caInit(); $("tiFig").innerHTML = timelineSVG(); stRender(); quizInit();
+  window.addEventListener("hashchange", showView); showView();
+}
+</script>
