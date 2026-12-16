@@ -1,0 +1,7 @@
+{
+  "name": "socrates",
+  "version": "0.1.0",
+  "description": "Socrates: a mastery tutor for any topic, plus Visualize, which explains an idea as a picture you can see, walk through and push on. Goal-first lessons, earned levels, spaced review, checked models behind every number, and a first domain pack for quality in value-based care.",
+  "author": { "name": "Nico Neugebauer" },
+  "license": "MIT"
+}
