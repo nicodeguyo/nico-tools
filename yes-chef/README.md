@@ -1,10 +1,42 @@
-# Yes Chef
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.png">
+    <img src="assets/hero-light.png" alt="Yes Chef: Claude reads the job back before it builds the wrong thing. Heard, Slingshot, Grill, Fire." width="900">
+  </picture>
+</p>
+
+
+**You typed one line. Claude worked for ten minutes. It built the wrong thing.**
+
+The fix was never a longer prompt. It's what a good cook does when the chef calls an order: say it back before picking up the knife.
 
 Before any new job, Claude reads it back, shows you the most ambitious version worth doing, asks only what would change the work, and hands you the prompt it will run from. After that, it reads back each request against what you agreed, and learns what you mean.
+
+```
+/plugin install yes-chef --marketplace nicodeguyo/nico-tools
+```
+
+## What it looks like
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/example-dark.png">
+    <img src="assets/example-light.png" alt="An example exchange. The request: make me a deck on why our clinic's no-shows went up. Claude reads back the goal, proposes finding and removing the cause instead of reporting it, asks one question with its pick, and writes a ticket to approve." width="820">
+  </picture>
+</p>
+
+<p align="center"><sub>An illustrative exchange. A one-line request becomes a job you have agreed to, before any work is done.</sub></p>
 
 On a restaurant line, the chef calls an order, the cook answers "Heard!", and "Yes, chef!" means: I understood, and I'm committed to it. Yes Chef gives Claude the same habits, so a misread costs one line instead of an afternoon, and an unambitious plan gets raised before it is built.
 
 ## What it does
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/stages-dark.png">
+    <img src="assets/stages-light.png" alt="The four stages. Heard: Claude says your goal back. Slingshot: it shows the most ambitious version worth doing. Grill: it asks only the decisions that are yours. Fire: you read the exact prompt and nothing starts until you say so." width="820">
+  </picture>
+</p>
 
 **A new job is planned first.** The first request of a session, and any later request that starts a new job, runs four stages: **Heard → Slingshot → Grill → Fire.**
 
@@ -41,6 +73,9 @@ On a restaurant line, the chef calls an order, the cook answers "Heard!", and "Y
 
 Answer `y` to add the marketplace, then pick the user scope so it works in every project. Your lessons go to `~/.claude/yes-chef/lessons.md`; to keep them in git, point **Lessons file** at a file in a private repository (`/config`, then Yes Chef).
 
+<details>
+<summary><b>Claude app, Codex, a shared repository, a work computer</b></summary>
+
 Everywhere else, one script makes the copies from this folder, so none is edited by hand. Download this repository, then run it from the repository's folder (it needs Node):
 
 **Claude app (claude.ai, desktop, mobile).** `node yes-chef/scripts/publish.mjs chat ~/Downloads/yes-chef` makes `yes-chef-skill.zip`, to upload under **Customize → Skills → + → Create skill → Upload a skill** (skills need **Code execution and file creation** on, under **Settings → Capabilities**), and `yes-chef-preferences.md`, to paste into **Settings → Your Claude → Instructions** so every chat gets the readback. Add `--lessons <your lessons file>` to copy your saved lessons in. Your phone uses the same account, so it picks both up.
@@ -55,9 +90,23 @@ Everywhere else, one script makes the copies from this folder, so none is edited
 
 **One copy per app, never two.** Claude Code gets Yes Chef from the plugin, Codex from `~/.codex`, and claude.ai from your account. Don't also copy it into a repository you open with the plugin installed, or Claude sees two skills of the same name. In the Claude desktop app's Code tab, the skills on your claude.ai account load beside the plugin's; keep both current and they are the same version.
 
+</details>
+
 **With nothing installed,** paste this before a big request in any AI chat:
 
 > Before you start, yes chef this. First, say back my goal and why it matters. Then propose the most ambitious version worth doing: the outcome I want once it exists, which limits are only habit, what a top professional would do that I'm not asking for, the rawest material they'd start from, the methods they'd use, and what other than you or me would show the result is right. Then ask me, a few at a time, only the decisions that would change the work, each with options, tradeoffs, your recommendation and what would change your mind. When nothing is left, write the final prompt you will work from, keeping everything we agreed, and wait for me to say fire.
+
+## Fair questions
+
+**Will it slow me down on small things?** No. A simple job takes one message, and "yes chef" starts the work. Start a message with `raw:`, or say "just do it", and it steps aside.
+
+**What if I only want what I asked for?** Say so. The first question is always "Slingshot it, or do what you asked?", and it tells you when the original is better.
+
+**Does it save things about me?** Only lessons you approve, one at a time, in a file you can open and edit.
+
+**Does it cost more to run?** The mod adds no model calls of its own, and sends its rules once per session instead of with every message.
+
+**Can I use it at work?** Yes. It is plain text and makes no network calls. Give that machine a lessons file of its own.
 
 ## Coming from Heard or Slingshot
 
