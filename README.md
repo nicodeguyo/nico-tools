@@ -12,19 +12,19 @@
   <a href="#install">Install</a>
 </p>
 
-Claude is quick, and that is the trouble. It starts building before it knows what you meant, and it explains things so smoothly that you feel you've learned them when you haven't.
+AI assistants are quick, and that can cause trouble. They can start building before you agree on the goal, or explain an idea so smoothly you think you can use it on your own.
 
 Each tool here fixes one of those. They are free, they are plain text you can read before you install, and each was used on real work before it was put here.
 
 ## Which one sounds like you?
 
-### "Claude built the wrong thing. Again."
+### "It built the wrong thing. Again."
 
 <a id="yes-chef"></a>
 
-You typed one line. Claude wrote for ten minutes. It answered a question you didn't ask.
+You typed one line. Your assistant wrote for ten minutes. It answered a question you didn't ask.
 
-**[Yes Chef](yes-chef/)** makes Claude say the job back before it starts, show you a more ambitious version worth doing, ask only the decisions that are yours, and hand you the exact prompt it will work from. Nothing runs until you say "fire".
+**[Yes Chef](yes-chef/)** works in ChatGPT desktop, Codex and Claude. It challenges your brief, recommends the most ambitious result worth the effort, and shows you an editable ticket before work begins.
 
 <p align="center">
   <picture>
@@ -33,15 +33,11 @@ You typed one line. Claude wrote for ten minutes. It answered a question you did
   </picture>
 </p>
 
-- A misread costs you one line to correct, before any work is done.
-- A small job takes one message. Only big jobs get more questions.
-- It remembers what you meant last time, once you say it can.
+- Give it the goal and real constraints. Let it choose methods within your limits.
+- Say **Go bigger** to challenge a constraint or **Go deeper** to improve the evidence.
+- Review the smallest test that could change the recommendation. Say **Fire** on the ticket to begin.
 
-```
-/plugin install yes-chef --marketplace nicodeguyo/nico-tools
-```
-
-[Read more about Yes Chef →](yes-chef/)
+[Install for ChatGPT desktop and Codex](yes-chef/#chatgpt-desktop-and-codex) · [Install for Claude](yes-chef/#claude-code) · [Compare editions](yes-chef/evals/)
 
 ### "I've read about it three times and still can't explain it."
 
@@ -91,14 +87,16 @@ Some ideas don't fit in a paragraph. A feedback loop told as a list, or a timeli
 
 ## Install
 
-In Claude Code, type one line per tool and answer `y` to add the marketplace:
+For **ChatGPT desktop or Codex**, [install Yes Chef](yes-chef/#chatgpt-desktop-and-codex) once. You can use the shared personal skill or the repository plugin.
+
+In **Claude Code**, choose a tool and accept the marketplace prompt.
 
 ```
 /plugin install yes-chef --marketplace nicodeguyo/nico-tools
 /plugin install socrates --marketplace nicodeguyo/nico-tools
 ```
 
-For the Claude app, Codex, a shared repository or a work computer, each tool's page has the steps: [Yes Chef](yes-chef/#install) · [Socrates and Visualize](socrates/#install).
+For other installation options see [Yes Chef](yes-chef/#install) and [Socrates and Visualize](socrates/#install).
 
 ## How these are judged
 

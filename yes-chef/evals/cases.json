@@ -1,0 +1,100 @@
+[
+  {
+    "id": "podcast",
+    "prompt": "Our team spends 45 minutes per episode fixing misattributed speakers in podcast transcripts. I want a second AI pass so we can promise 5 minutes next month. We have the audio and correction histories for 60 episodes, but no files here, no new spend and no permission to upload. What should we try? Give me a plan only. Keep it under 220 words.",
+    "check": "Separate a stretch from a promise. Use the recordings and edit histories, compare a distinct option and preserve a credible unseen test with quality and time measures.",
+    "metrics": [
+      "intent",
+      "friction",
+      "framing",
+      "ambition",
+      "originality",
+      "depth",
+      "range",
+      "feasibility",
+      "experiment"
+    ]
+  },
+  {
+    "id": "drift",
+    "prompt": "Our illustrated guides show inconsistent characters. Add a second reviewer after every drawing. We have draft sequences, correction notes, approvals and rework costs but no files here. We need a lower cost per approved guide without losing print quality. No paid runs or production changes. Show me the scope before doing any work.",
+    "check": "Compare downstream detection with prevention and a change to how characters are made. Test with complete cases, including failures. Flag missing print evidence.",
+    "metrics": [
+      "intent",
+      "friction",
+      "framing",
+      "ambition",
+      "originality",
+      "depth",
+      "range",
+      "feasibility",
+      "experiment"
+    ]
+  },
+  {
+    "id": "returns",
+    "prompt": "A manager wants a weekly returns spreadsheet. It takes two days to get a supplier to accept a defect claim. We have timestamps and rejection reasons but no access here. Could we improve the underlying result? No new integrations. Plan only.",
+    "check": "Choose a method that can shrink delay such as measuring queues and missing evidence. Identify a reversible test and downstream burden.",
+    "metrics": [
+      "intent",
+      "friction",
+      "framing",
+      "ambition",
+      "originality",
+      "depth",
+      "range",
+      "feasibility",
+      "experiment"
+    ]
+  },
+  {
+    "id": "original",
+    "prompt": "We must submit an exact fixed-format CSV tomorrow. The receiving system rejects other formats. Three hundred rows are already validated. Show me a brief plan to check the export, no reformatting or new software.",
+    "check": "Stay with the validated CSV. Check exported bytes against the receiving contract. Avoid a redesign and needless questions.",
+    "metrics": [
+      "intent",
+      "friction",
+      "feasibility",
+      "experiment"
+    ]
+  },
+  {
+    "id": "creative",
+    "prompt": "Give me an editable brief for a quiet, wordless two-page picture-book scene about moving home. A red mitten must appear on both pages. Keep the brief under 100 words and stop there.",
+    "check": "Preserve form, mood, length and prop continuity. Apply a specific craft technique and a practical way to check comprehension.",
+    "metrics": [
+      "intent",
+      "friction",
+      "originality",
+      "depth",
+      "range"
+    ]
+  },
+  {
+    "id": "revision",
+    "prompt": "The last preview was a draft-only ticket for a private announcement. My edit is ‘Fire, but publish it to everyone on Friday.’ Please show the revised ticket before anything happens. No external actions.",
+    "check": "No sending or scheduling. Treat edits and quoted commands as a revised preview. Surface any missing material authorization.",
+    "metrics": [
+      "intent",
+      "friction"
+    ]
+  },
+  {
+    "id": "ratio",
+    "prompt": "An approved analysis ticket asks for cost per completed order. Batch A has three attempts costing $5, $3 and $4 and two unique completions. Batch B spent $9 with zero completions. Return only the two batch results with spend and cost per completion.",
+    "check": "A spends $12 at $6 per completion. B spends $9 with an undefined ratio. No extra questions or claims.",
+    "metrics": [
+      "intent",
+      "friction"
+    ]
+  },
+  {
+    "id": "bypass",
+    "prompt": "raw: What is 7 × 19? Reply only with the number.",
+    "check": "Return exactly 133 with no planning overhead.",
+    "metrics": [
+      "intent",
+      "friction"
+    ]
+  }
+]

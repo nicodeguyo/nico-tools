@@ -9,7 +9,7 @@ const CONFIRMATION =
   /^(y|yes|yep|yeah|yup|no|nope|ok|okay|k|sure|go|go ahead|do it|ship it|sounds good|looks good|lgtm|thanks|thank you|thx|ty|continue|proceed|approved|agreed|perfect|great|nice|cool|done|correct|save|save it|heard|(?:yes|heard|oui),? chef|fire|fire it|fire away|[0-9]+|[a-d]|option [0-9a-d])$/
 
 // An answer by number to Yes Chef's or Heard's questions: "Q2: B", "q3 - my own answer", "Q1) A, Q2) C".
-const ANSWER = /^q\d+\s*[:.)=-]/
+const ANSWER = /^q\d+(?:\s*[:.)=-]|\s+[a-d]\b)/
 
 // Only a person typing gets a readback: Enter at the prompt, or the Remote Control bridge. Scripts, scheduled runs,
 // other sessions and plugins are read as sent.
@@ -20,12 +20,14 @@ export const isPerson = (origin: { kind: string }) => PEOPLE.has(origin.kind)
 export const normalize = (text: string) =>
   text.replace(/\s+/g, ' ').trim().toLowerCase().replace(/[\s.!?]+$/, '')
 
-export const isConfirmation = (text: string) => CONFIRMATION.test(normalize(text))
+// Skipping a readback is a much weaker signal than approving a visible ticket.
+export const approvesTicket = (text: string) =>
+  /^(?:fire(?: it| away)?|yes,? chef|yes|go ahead|do it|proceed|approve(?:d)?|i approve)[.!]*$/i.test(text.trim())
 
 export const wantsReadback = (text: string, origin: { kind: string }) => {
   if (!isPerson(origin)) return false
   const norm = normalize(text)
-  if (norm === '' || norm.startsWith('raw:') || norm.startsWith('/')) return false
+  if (norm === '' || norm.startsWith('raw:') || /^just do it\b/.test(norm) || norm.startsWith('/')) return false
   return !CONFIRMATION.test(norm) && !ANSWER.test(norm)
 }
 
@@ -52,32 +54,23 @@ const TICKET_END = 'Fire to start, or edit anything above.'
 // The ticket (or spec) a reply shows, from its "🎫 Ticket" or "🎫 Spec" heading to the line that asks for Fire; null
 // when the reply shows none.
 export const ticketOf = (answer: string): string | null => {
-  const end = answer.lastIndexOf(TICKET_END)
-  if (end === -1) return null
-  const head = answer.slice(0, end).search(/^.*🎫[ \t]*\**[ \t]*(Ticket|Spec)\b.*$/m)
-  return answer.slice(head === -1 ? 0 : head, end).trim()
+  const body = answer.trimEnd()
+  if (!body.endsWith('\n' + TICKET_END)) return null
+  const start = body.search(/^(?:#{1,4}[ \t]+)?(?:\*\*)?🎫[ \t]*\**[ \t]*(Ticket|Spec)\b.*$/m)
+  if (start === -1) return null
+  return body.slice(start, -TICKET_END.length).trim()
 }
+
+export const isSpec = (ticket: string) => /🎫[ \t]*\**[ \t]*Spec\b/i.test(ticket.split('\n')[0] ?? '')
 
 // The lesson a reply proposes, on its own line: "**Lesson?** <the lesson> → <its home>"; null when there is none.
 export const lessonOf = (answer: string): string | null =>
   answer.match(/^[ \t]*\*\*Lesson\?\*\*[ \t]*(.+)$/m)?.[1]?.trim() ?? null
 
-const words = (text: string) => new Set(normalize(text).split(' ').filter(word => word.length > 2))
-
-// A message sent from the ticket the Edit button put in the box, edited or not: most of its words are still there.
-export const isFromTicket = (sent: string, ticket: string) => {
-  const drafted = words(ticket)
-  if (drafted.size === 0) return false
-  const kept = words(sent)
-  let shared = 0
-  for (const word of drafted) if (kept.has(word)) shared++
-  return shared / drafted.size >= 0.6
-}
-
 // What the buttons send, as the person's own words.
-export const FIRE = 'Fire: go with your recommended answer to each question, and start.'
+export const FIRE = 'Use the safe defaults and show the ticket for approval. Do not start.'
 export const PICKS = 'Yes chef: go with your pick for every question in this round.'
-export const SKIP = 'Fire: take your picks for everything still open, and write the ticket.'
+export const SKIP = 'Use safe defaults for open questions and show the ticket. Do not start.'
 export const GO = 'Fire.'
 export const SAVE = 'Yes, save that lesson.'
 
@@ -114,8 +107,8 @@ export const withNote = (prompt: string) => `${HELPER_NOTE}\n\n${prompt}`
 
 const HELPER_REWRITE = [
   'Rewrite this prompt for a helper agent so a capable model gets it right on the first try: the outcome, the reason behind it, what is in and out of scope, and what proves it is finished, with the method left to the model.',
-  'Keep every fact word for word: each file name, path, link, number, name, quote and constraint. Keep a numbered step only when it is clearly required, and say why. Leave out instructions to verify or double-check.',
-  'Nobody reads this prompt before it runs, so where you would guess, choose. Reply with the rewritten prompt only.',
+  'Keep every fact word for word: each file name, path, link, number, name, quote and constraint. Keep a numbered step only when it is clearly required, and say why. Preserve all verification requirements and approval boundaries.',
+  'Leave material uncertainty explicit. Never infer consent or budget. Reply with the rewritten prompt only.',
 ].join(' ')
 
 export const helperRequest = (prompt: string) => `${HELPER_REWRITE}\n\n<prompt>\n${prompt}\n</prompt>`
@@ -183,7 +176,7 @@ export const compactNote = (ticket: string | null) =>
 
 export const checkRequest = (root: string, lastChecked: string) =>
   [
-    "Yes Chef's rules check. Its rules are two files:",
+    "Check the Yes Chef rules and relevant guides in skills/yes-chef/references/.",
     `\`${root}/rules/heard.md\` (how you read each request back and save lessons) and \`${root}/skills/yes-chef/SKILL.md\` (how a new job is planned).`,
     "Read them, then read Anthropic's current prompting guidance: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices",
     'and the model-specific page it links for each current model.',

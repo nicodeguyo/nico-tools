@@ -1,8 +1,10 @@
 {
   "name": "yes-chef",
-  "version": "0.2.2",
-  "description": "Yes Chef: before any new job, Claude reads it back, shows the most ambitious version worth doing, asks only what would change the work and hands you the prompt it will run from; after that, it reads back each request and learns what you mean.",
-  "author": { "name": "Nico Neugebauer" },
+  "version": "0.3.0",
+  "description": "Challenge the brief, compare ambitious alternatives and preview a ticket before work begins. Use focused guides for specialist methods, independent checks and optional delegation.",
+  "author": {
+    "name": "Nico Neugebauer"
+  },
   "license": "MIT",
   "types": "./types/index.d.ts",
   "userConfig": {

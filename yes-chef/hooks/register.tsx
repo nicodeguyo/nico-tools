@@ -14,8 +14,8 @@ import {
   hasQuestions,
   hasRound,
   helperRequest,
-  isConfirmation,
-  isFromTicket,
+  approvesTicket,
+  isSpec,
   isPerson,
   keepsFacts,
   learned,
@@ -77,7 +77,8 @@ const rules = async ($: EngineInterface) =>
   fillRules(await readText($, `${$.plugin.root}/rules/heard.md`), await lessonsFile($), settings.otherHomes.trim() || DEFAULT_HOMES)
 
 const fire = () => {
-  ticketFired = true
+  // A spec can authorize planning only, never the work in its tickets.
+  ticketFired = ticket !== null && !isSpec(ticket)
   planning = false
 }
 
@@ -161,8 +162,8 @@ export const register: Register = (on, options) => {
       await update($, isWaiting, () => false)
       await update($, stage, () => 'none')
       await update($, hasLesson, () => false)
-      // "fire" or "yes chef" on a shown ticket fires it; so does sending the ticket from the box, edited or not.
-      if (shown === 'ticket' && (isConfirmation(e.text) || (ticket !== null && isFromTicket(e.text, ticket)))) {
+      // An edited preview or a casual acknowledgement does not start work.
+      if (shown === 'ticket' && ticket !== null && approvesTicket(e.text)) {
         fire()
         return next(e)
       }
@@ -240,7 +241,11 @@ export const register: Register = (on, options) => {
     await refreshLessons($, wrote)
     const answered = e.reason === 'answer' && !(await read($, isOff))
     const shown = answered ? ticketOf(e.answer) : null
-    if (shown !== null) ticket = shown
+    if (shown !== null) {
+      ticket = shown
+      ticketFired = false
+      planning = true
+    }
     await update($, stage, () => (shown !== null ? 'ticket' : answered && hasRound(e.answer) ? 'round' : 'none'))
     await update($, isWaiting, () => answered && shown === null && hasQuestions(e.answer))
     await update($, hasLesson, () => answered && lessonOf(e.answer) !== null)
@@ -293,7 +298,7 @@ export const register: Register = (on, options) => {
         : shown === 'ticket'
           ? { words: 'the ticket is ready', main: <Button key="go" label="Fire" variant="primary" onPress={async () => { fire(); await send($, GO) }} />, other: <Button key="edit" label="Edit ticket" onPress={() => editTicket($)} /> }
           : waiting
-            ? { words: 'waiting on your call', main: <Button key="fire" label="Fire: use your picks" variant="primary" onPress={() => send($, FIRE)} />, other: null }
+            ? { words: 'waiting on your call', main: <Button key="fire" label="Preview with your picks" variant="primary" onPress={() => send($, FIRE)} />, other: null }
             : lesson
               ? { words: 'a lesson to save', main: <Button key="save" label="Save lesson" variant="primary" onPress={() => send($, SAVE)} />, other: null }
               : due

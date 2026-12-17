@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "yes-chef",
+  "version": "0.3.0",
+  "description": "Challenge a brief, choose the most ambitious worthwhile outcome and test it economically. Review the ticket before work begins."
+}

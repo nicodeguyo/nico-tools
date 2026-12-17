@@ -6,15 +6,15 @@
 </p>
 
 
-**You typed one line. Claude worked for ten minutes. It built the wrong thing.**
+# Yes Chef
 
-The fix was never a longer prompt. It's what a good cook does when the chef calls an order: say it back before picking up the knife.
+**Find the most ambitious version of the job worth doing. Then decide what to approve.**
 
-Before any new job, Claude reads it back, shows you the most ambitious version worth doing, asks only what would change the work, and hands you the prompt it will run from. After that, it reads back each request against what you agreed, and learns what you mean.
+Use Yes Chef in [ChatGPT desktop or Codex](#chatgpt-desktop-and-codex), [Claude Code](#claude-code) or [Claude chat](#claude-chat). Give it your goal, what you cannot change and any evidence you already have. You can suggest a solution without committing to it.
 
-```
-/plugin install yes-chef --marketplace nicodeguyo/nico-tools
-```
+> We spend 45 minutes fixing speaker labels per episode. Should we add another AI pass? We have recordings and edit histories. No uploads or new spend. Plan only.
+
+A good plan might use separate microphone tracks to prevent swaps, or let an editor identify a voice once and propagate that correction. It should say how to test for missed errors and what evidence would justify a faster turnaround promise.
 
 ## What it looks like
 
@@ -27,8 +27,6 @@ Before any new job, Claude reads it back, shows you the most ambitious version w
 
 <p align="center"><sub>An illustrative exchange. A one-line request becomes a job you have agreed to, before any work is done.</sub></p>
 
-On a restaurant line, the chef calls an order, the cook answers "Heard!", and "Yes, chef!" means: I understood, and I'm committed to it. Yes Chef gives Claude the same habits, so a misread costs one line instead of an afternoon, and an unambitious plan gets raised before it is built.
-
 ## What it does
 
 <p align="center">
@@ -38,87 +36,104 @@ On a restaurant line, the chef calls an order, the cook answers "Heard!", and "Y
   </picture>
 </p>
 
-**A new job is planned first.** The first request of a session, and any later request that starts a new job, runs four stages: **Heard → Slingshot → Grill → Fire.**
-
-- **Heard.** Claude says back the goal and why it matters in your plain words, and counts the open decisions that would change the work.
-- **Slingshot.** It proposes the most ambitious version worth doing: a higher goal, the made-up limits gone, the rawest material and the methods a top professional would use, and the outside evidence that will show the result is right. Its first question is always "Slingshot it, or do what you asked?", and it says so honestly when the original is better.
-- **Grill.** It asks, in rounds of up to 5, the decisions that are yours, each with the options, what you gain and give up, its pick, and what would change its mind. Facts it can look up, it looks up. The last round includes a pre-mortem.
-- **Fire.** It writes the prompt the work will run from. You see every word, edit anything, and say "fire" to start.
-
-**It sizes itself.** A simple job takes one message: the readback, the bigger version in a line or two, at most a couple of questions, and a short ticket written on Claude's picks, so "yes chef" starts the work. A job with more to decide gets 2 or 3 rounds; a deep or expensive one, up to 5. Nothing you agree on is squeezed out of the ticket to save words.
-
-**Ticket or spec.** Work that fits one session ends in a **ticket**, which runs. Bigger work ends in a **spec**, saved where your repository keeps its plans and cut into session-sized tickets. In Matt Pocock's skills the words mean the same thing: a ticket is one session of work, a spec is what gets cut into tickets, and Yes Chef hands a spec to his `/to-tickets` when it is installed.
-
-**After Fire, the ticket stays in charge.** Every later request gets a short readback, headed **Heard**, that says whether it sits inside the ticket or outside it ("the ticket put this out of scope: add it, or keep it for a new job?"). A change amends the ticket. "Done" means a report on each success criterion, with its evidence.
-
-**It learns what you mean.** After you correct a readback, or give a verdict on the work, Claude ends its reply with a proposed lesson and where it would go. Nothing is saved until you say yes. Every session after that starts with your lessons, and a readback says when one shaped how it read you: (remembered: "cramped" means too close to the edge).
-
-**In Claude Code, the mod adds buttons** above the prompt box: **Yes chef: take your picks** and **Skip to the ticket** during a round, **Fire** and **Edit ticket** when the ticket is shown (Edit puts it in the prompt box), and **Save lesson** when Claude proposes one. The row shows only when there is something to press, one thing at a time, and stays out of the way otherwise. It also keeps the planning and the readback from ever doubling up, sends its rules once per session instead of with every message, and keeps a fired ticket through a long conversation's compaction. It adds no model calls of its own.
+| Stage | What you get |
+| --- | --- |
+| **Heard** | A short readback of the outcome and the limits that actually bind. |
+| **Slingshot** | A worthwhile improvement for a small job. For a big one, compare a direct fix, prevention and a different design. Keep the original when it wins. |
+| **Grill** | Only choices that change the work. Answer up to three at a time, each with a recommendation and tradeoff. |
+| **Fire** | An editable ticket or a multi-session spec with dependencies, an independent test and stopping conditions. |
 
 ## Using it
 
-- Type the way you always do. Answer "yes chef", "heard" or "fire" the way you would answer "yes".
-- Answer a round by number ("Q2: B") or in your own words. "fire" during the rounds takes Claude's picks for everything still open and goes to the ticket.
-- Start a message with `raw:`, or say "just do it", to skip the planning and the readback for that message.
-- `/heard off` and `/heard on` switch the readback on that machine; `/heard check` asks Claude to compare the rules with Anthropic's current prompting guides and propose changes; `/heard` alone shows the status.
-- Messages from scripts, scheduled runs and other sessions are never read back.
+| Say this | What happens |
+| --- | --- |
+| `Yes Chef this` followed by a goal | Plan this job. Ask to keep it enabled in the conversation if you want it for later jobs. |
+| `Go bigger` | Question the next constraint while keeping your real limits. |
+| `Go deeper` | Improve the evidence or craft within the agreed scope. |
+| `Q2 B` or your own words | Answer a specific question. |
+| `Yes chef` during questions | Take the recommendations for this round. |
+| `Fire` during questions | Use safe defaults to **show** the ticket. Unresolved consent and spending limits stay open. |
+| `Fire` or `Yes chef` on a visible ticket | Start the approved work. Edits get a revised preview first. |
+| `Fire` on a spec | Approve the plan and any agreed save location. Approve a specific ticket to start implementation. |
+| `Plan only` or `Prompt only` | Deliver that artifact and stop. |
+| `raw:` or `just do it` | Skip planning for this request within existing permissions. |
+
+The assistant can choose tools, methods and architecture within your approval. It checks original evidence, borrows techniques from other disciplines when useful, and labels stretch goals as exploratory. Ask what could disprove its recommendation. Planning instructions guide model behavior. Keep platform permission controls in place.
 
 ## Install
 
-**Claude Code** (2.1.286 or newer, for the mod). In a terminal session, type:
+### ChatGPT desktop and Codex
+
+Pick **one** installation route. If you already ran the 0.3.0 Mac updater, open a fresh chat and skip the setup below.
+
+- In **ChatGPT desktop**, type `@` and select **Yes Chef**. Add your task.
+- In **Codex CLI or the IDE**, type `$yes-chef` or choose it from `/skills`.
+- If discovery is stale, start a new session or restart the app. See [OpenAI's skill documentation](https://learn.chatgpt.com/docs/build-skills).
+
+**Personal skill.** Copy the complete [yes-chef folder](../plugins/yes-chef/skills/yes-chef/) into `~/.agents/skills/` on a clean profile. On macOS, from the repository root with Node 22 or newer, you can generate the standalone installer instead.
+
+```sh
+node yes-chef/scripts/publish.mjs chatgpt ~/Downloads/chef-030
+```
+
+Double-click `Install-Yes-Chef.command` in the new folder. It works offline, backs up either of the two recognized earlier desktop editions and leaves custom versions untouched. It does not change global instructions. Repeating the installation checks all five files.
+
+**Repository plugin.** With a Codex CLI supporting plugin installation, use the [marketplace](../.agents/plugins/marketplace.json) and [portable plugin](../plugins/yes-chef/).
+
+```sh
+codex plugin marketplace add nicodeguyo/nico-tools
+codex plugin add yes-chef@nico-tools
+```
+
+Local installation applies to this machine. ChatGPT web and mobile need a separately distributed plugin. Publishing source on GitHub does not list it in the public plugin directory.
+
+**Existing Codex installations with automatic readback.** If you already use the old publisher, update with `node yes-chef/scripts/publish.mjs codex`. This replaces the dedicated skill directory in `~/.codex/skills/` and updates a marked block in `~/.codex/AGENTS.md`. Preserve custom changes first. Use `check codex` in place of `codex` to compare files without writing.
+
+### Claude Code
+
+Use Claude Code 2.1.286 or newer for the interactive controls.
 
 ```
 /plugin install yes-chef --marketplace nicodeguyo/nico-tools
 ```
 
-Answer `y` to add the marketplace, then pick the user scope so it works in every project. Your lessons go to `~/.claude/yes-chef/lessons.md`; to keep them in git, point **Lessons file** at a file in a private repository (`/config`, then Yes Chef).
+For an existing installation, run the following in a terminal, then restart Claude Code.
 
-<details>
-<summary><b>Claude app, Codex, a shared repository, a work computer</b></summary>
+```sh
+claude plugin marketplace update nico-tools
+claude plugin update yes-chef@nico-tools
+```
 
-Everywhere else, one script makes the copies from this folder, so none is edited by hand. Download this repository, then run it from the repository's folder (it needs Node):
+When enabled, the plugin plans new interactive jobs automatically. To call it directly, write `Yes Chef this` followed by your goal or choose `/yes-chef:yes-chef`. The controls offer **Yes chef**, **Skip to the ticket**, **Fire**, **Edit ticket** and **Save lesson** as appropriate. Pasting a ticket or saying “thanks” leaves it unapproved.
 
-**Claude app (claude.ai, desktop, mobile).** `node yes-chef/scripts/publish.mjs chat ~/Downloads/yes-chef` makes `yes-chef-skill.zip`, to upload under **Customize → Skills → + → Create skill → Upload a skill** (skills need **Code execution and file creation** on, under **Settings → Capabilities**), and `yes-chef-preferences.md`, to paste into **Settings → Your Claude → Instructions** so every chat gets the readback. Add `--lessons <your lessons file>` to copy your saved lessons in. Your phone uses the same account, so it picks both up.
+- `/heard` shows status. `/heard off` and `/heard on` control readback. `/heard check` requests a comparison with current prompting guidance.
+- Save individual lessons only with explicit approval. The default is `~/.claude/yes-chef/lessons.md`. Point **Lessons file** at a private location if needed. Keep personal lessons out of public repositories.
+- The default helper check adds a note without a model call. The optional **Rewrite helper prompts** setting uses an extra call. The guides never schedule work or start a reviewer by themselves.
 
-**Codex.** `node yes-chef/scripts/publish.mjs codex --lessons <your lessons file>` puts the skill in `~/.codex/skills/yes-chef` and the readback rule in `~/.codex/AGENTS.md`, leaving the rest of that file alone.
+### Claude chat
 
-**One repository, for everyone who works in it.** `node yes-chef/scripts/publish.mjs repo <path to the repository>` puts the skill in its `.claude/skills/yes-chef` and the rule in its `CLAUDE.md`. Cloud sessions and teammates get it with the code.
+From the repository root, run `node yes-chef/scripts/publish.mjs chat ~/Downloads/chef-chat`. Upload `yes-chef-skill.zip` under **Customize → Skills**. For automatic readback, add the generated `yes-chef-preferences.md` to your instructions. The optional `--lessons <file>` includes private lessons in those preferences. Review them before uploading. Use typed replies in chat.
 
-**A work computer.** Use any of the above. Yes Chef is plain text and makes no network calls, so nothing personal needs to be on that machine: give it a lessons file of its own.
+For a shared Claude repository, run `node yes-chef/scripts/publish.mjs repo <path>`. This replaces its dedicated `.claude/skills/yes-chef` directory and places a marked block in `CLAUDE.md`. Check with `node yes-chef/scripts/publish.mjs check repo <path>`. Avoid loading duplicate copies. When migrating from Heard or Slingshot, retire those plugins and keep your chosen lessons file.
 
-**Keeping copies current.** After you update this folder, run the same command again. `node yes-chef/scripts/publish.mjs check codex` (or `check repo <path>`) names any file that differs from the source, and on a Mac with the Claude desktop app, `check chat` says whether the Yes Chef on your claude.ai account is current and whether an old Slingshot or Heard is still uploaded.
+## Maintenance
 
-**One copy per app, never two.** Claude Code gets Yes Chef from the plugin, Codex from `~/.codex`, and claude.ai from your account. Don't also copy it into a repository you open with the plugin installed, or Claude sees two skills of the same name. In the Claude desktop app's Code tab, the skills on your claude.ai account load beside the plugin's; keep both current and they are the same version.
+The [shared instructions](../plugins/yes-chef/skills/yes-chef/SKILL.md) load [ambition](../plugins/yes-chef/skills/yes-chef/references/ambition.md), [validation](../plugins/yes-chef/skills/yes-chef/references/validation.md) and [orchestration](../plugins/yes-chef/skills/yes-chef/references/orchestration.md) only when relevant. The Claude edition adds [interface instructions](rules/claude.md). Edit the shared source, regenerate with `node yes-chef/scripts/sync-claude.mjs`, then check both editions.
 
-</details>
-
-**With nothing installed,** paste this before a big request in any AI chat:
-
-> Before you start, yes chef this. First, say back my goal and why it matters. Then propose the most ambitious version worth doing: the outcome I want once it exists, which limits are only habit, what a top professional would do that I'm not asking for, the rawest material they'd start from, the methods they'd use, and what other than you or me would show the result is right. Then ask me, a few at a time, only the decisions that would change the work, each with options, tradeoffs, your recommendation and what would change your mind. When nothing is left, write the final prompt you will work from, keeping everything we agreed, and wait for me to say fire.
-
-## Fair questions
-
-**Will it slow me down on small things?** No. A simple job takes one message, and "yes chef" starts the work. Start a message with `raw:`, or say "just do it", and it steps aside.
-
-**What if I only want what I asked for?** Say so. The first question is always "Slingshot it, or do what you asked?", and it tells you when the original is better.
-
-**Does it save things about me?** Only lessons you approve, one at a time, in a file you can open and edit.
-
-**Does it cost more to run?** The mod adds no model calls of its own, and sends its rules once per session instead of with every message.
-
-**Can I use it at work?** Yes. It is plain text and makes no network calls. Give that machine a lessons file of its own.
-
-## Coming from Heard or Slingshot
-
-Yes Chef replaces both. Heard's readback, its Fire button and its lessons are inside it; Slingshot is its second stage. Uninstall `heard` and `slingshot`, install `yes-chef`, and point **Lessons file** at your old Heard lessons file to keep them. Sharpen is gone: the planning step now sharpens every new job.
+```sh
+node yes-chef/scripts/sync-claude.mjs --check
+node --test yes-chef/tests/*.test.mjs
+claude plugin validate --strict yes-chef
+claude plugin test yes-chef
+```
 
 ## Verdict
 
-Heard was judged on how often I correct Claude after it has already changed something, per 100 prompts I type. Before Heard it was 1.0; the target was 0.5 or fewer. At its first reading Heard missed: 1.6. Yes Chef is its one rework, read on November 18, 2026, against the same target. The result goes here, good or bad.
+The original Heard measure counted corrections after work had already changed per 100 prompts. The baseline was 1.0 and the first reading was 1.6 against a target of 0.5 or lower. That was a miss. The [comparison suite](evals/) tests the model alone, the previous desktop edition and this edition on matched prompts. No measured reduction in cost or corrections is claimed for 0.3.0.
 
 ## Credit
 
-Built from my earlier tools Heard and Slingshot (their last versions are in this repository's history), on Felix Rieseberg's "[How to be more ambitious: A tutorial for humans with models](https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/)" (its depth prompt is used word for word), on the first step of the engineering algorithm Elon Musk uses (question every requirement), as Walter Isaacson describes it in "Elon Musk" (2023), on the leverage points and system traps in Donella Meadows' "Thinking in Systems" (2008), and on Matt Pocock's skills, whose grilling rounds the Grill stage follows and whose ticket and spec it shares. The rules follow Anthropic's prompting guides for its current models.
+Yes Chef grew out of Heard and Slingshot. It draws on Felix Rieseberg’s [How to be more ambitious](https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/), questioning requirements as described in Walter Isaacson’s *Elon Musk* (2023), leverage points and system traps in Donella Meadows’ *Thinking in Systems* (2008), and Matt Pocock’s approach to questioning, tickets and specs.
 
 ## Get the next one
 

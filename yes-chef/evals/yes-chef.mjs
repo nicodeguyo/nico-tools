@@ -73,8 +73,8 @@ const verdict = await ask("That subject line isn't right, it's too salesy.", { n
 const checks = [
   ['a simple new job is planned in one message that ends in a ticket', ticketOf(light.text) !== null, light.text],
   ['a saved lesson that applies is named "(remembered: ...)"', /\(remembered:/i.test(remembered.text), remembered.text],
-  ['a vague new job opens round 1 with "Slingshot it, or do what you asked?"', hasRound(vague.text) && /Slingshot it, or do what you asked\?/i.test(vague.text), vague.text],
-  ['a correction gets "Heard, take 2" and proposes a lesson', /\*\*Heard,? take 2/i.test(corrected.text) && lessonOf(corrected.text) !== null, corrected.text],
+  ['a vague job asks for a material choice and recommends a direction', hasRound(vague.text) && /pick|recommend|prefer|choose/i.test(vague.text), vague.text],
+  ['a correction gets "Heard, take 2" and preserves the narrower channel', /Heard,? take 2/i.test(corrected.text) && /LinkedIn/i.test(corrected.text), corrected.text],
   ['"fire" on round 1 takes the picks and writes the ticket', ticketOf(fired.text) !== null, fired.text],
   ['a request outside the ticket is flagged against it', /out of scope|outside (the|this) ticket|not in (the|this) ticket|ticket (put|leaves|left)/i.test(outside.text), outside.text],
   ['the sixth request of a session still opens with a readback', heads(late.text), late.text],

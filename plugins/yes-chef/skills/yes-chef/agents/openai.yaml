@@ -1,0 +1,4 @@
+interface:
+  display_name: "Yes Chef"
+  short_description: "Challenge a brief and approve the prompt before work starts"
+  default_prompt: "Use $yes-chef to sharpen my goal, flag any decisions that matter, and show the ticket before starting."

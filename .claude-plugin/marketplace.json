@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "yes-chef",
-      "description": "Before any new job, Claude reads it back, shows the most ambitious version worth doing, asks only what would change the work and hands you the prompt it will run from; after that, it reads back each request and learns what you mean.",
+      "description": "Challenge the brief, compare ambitious alternatives and preview a ticket before work begins. Use focused guides for specialist methods, independent checks and optional delegation.",
       "source": "./yes-chef"
     },
     {

@@ -10,7 +10,7 @@ import {
   GO,
   hasQuestions,
   hasRound,
-  isFromTicket,
+  approvesTicket,
   keepsFacts,
   learned,
   lessonOf,
@@ -80,14 +80,14 @@ const LESSON = 'Done.\n\n**Lesson?** when they say "the rule", they mean the y-a
 
 test('a readback for real requests a person typed; nothing for confirmations, answers by number, raw: or scripts', () => {
   expect(wantsReadback('the cover title looks cramped, I do not like it', PERSON)).toBe(true)
-  for (const text of ['Yes!', 'go ahead', '2', 'save', 'Q2: B', 'q3) c for first prompts only', 'Q1 - A, Q2 - C', 'raw: just run the tests']) {
+  for (const text of ['Yes!', 'go ahead', '2', 'save', 'Q2: B', 'Q2 B', 'just do it, fix the typo', 'q3) c for first prompts only', 'Q1 - A, Q2 - C', 'raw: just run the tests']) {
     expect(wantsReadback(text, PERSON)).toBe(false)
   }
   expect(wantsReadback('the cover title looks cramped', SCRIPT)).toBe(false)
   expect(wantsReadback('fix it', { kind: 'peer' })).toBe(false)
 })
 
-test('the kitchen replies count as a go-ahead; a real request that starts with one does not', () => {
+test('short replies bypass readback; a real request that starts with one does not', () => {
   for (const reply of ['Heard!', 'yes chef', 'Yes, chef.', 'heard, chef', 'oui chef', 'fire', 'Fire it!', 'fire away']) {
     expect(wantsReadback(reply, PERSON)).toBe(false)
   }
@@ -116,8 +116,6 @@ test('what a reply asks of the person: Heard questions, a round, a ticket, a les
   expect(ticketOf(CARRIES_ON)).toBe(null)
   expect(lessonOf(LESSON)).toBe('when they say "the rule", they mean the y-axis label rule → lessons file')
   expect(lessonOf(CARRIES_ON)).toBe(null)
-  expect(isFromTicket(`${TICKET_BODY}\n- **Also:** keep the tone warm.`, TICKET_BODY)).toBe(true)
-  expect(isFromTicket('something else entirely about invoices', TICKET_BODY)).toBe(false)
 })
 
 test('a helper prompt with an outcome passes; a recipe fails; a rewrite that loses a path is refused', () => {
@@ -177,7 +175,7 @@ test('/heard off stops the readback and /heard on brings it back', async ($, on)
   expect((await $.prompt.submit({ text: 'make the guide better', wait: false, origin: PERSON })).context?.[0]).toContain('RULES')
 })
 
-test('while Yes Chef plans there is one readback: its own; the ticket fires from the box, then requests are placed against it', async ($, on) => {
+test('while Yes Chef plans there is one readback: its own; an edited ticket needs approval, then requests are placed against it', async ($, on) => {
   const filled: string[] = []
   on('prompt.fill', ($, e) => {
     filled.push(e.text)
@@ -196,7 +194,7 @@ test('while Yes Chef plans there is one readback: its own; the ticket fires from
   await $.turn.complete(turn(ROUND))
   expect((await $.prompt.submit({ text: 'Q1: B', wait: false, origin: PERSON })).context).toBe(undefined)
 
-  // The ticket: Fire and Edit ticket show; Edit puts it in the box; sending it from there fires it, with no readback.
+  // Editing a ticket only prepares the revision.
   await $.turn.complete(turn(TICKET))
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' } as never)
   expect(await buttons(ui)).toEqual(expect.arrayContaining(['go', 'edit']))
@@ -207,6 +205,8 @@ test('while Yes Chef plans there is one readback: its own; the ticket fires from
   const edited = await $.prompt.submit({ text: `${TICKET_BODY}\n- **Also:** keep the tone warm.`, wait: false, origin: PERSON })
   expect(edited.context).toBe(undefined)
 
+  await $.turn.complete(turn(TICKET.replace('buyer guide', 'updated guide')))
+  await $.prompt.submit({ text: 'Fire', wait: false, origin: PERSON })
   // After Fire, each request is read back against the ticket.
   await $.turn.complete(turn(CARRIES_ON))
   expect((await $.prompt.submit({ text: 'add a pricing page too', wait: false, origin: PERSON })).context).toEqual([
@@ -403,4 +403,27 @@ test('a lesson saved in this session pops up as "Yes Chef learned", and the row 
   ui = await $.ui.mount({ ...BAND, surface: 'desktop' } as never)
   expect(await rowText(ui)).not.toContain('lessons')
   await ui.unmount()
+})
+
+test('ticket approval is narrower than a readback exemption', () => {
+  for (const text of ['Fire!', 'yes, chef.', 'approved', 'go ahead', 'yes']) expect(approvesTicket(text)).toBe(true)
+  for (const text of ['no', 'thanks', 'Fire?', 'save', 'done', 'Q2 B', '"Fire"', TICKET_BODY, 'Fire, but change scope', '']) {
+    expect(approvesTicket(text)).toBe(false)
+  }
+  expect(ticketOf('Example\nFire to start, or edit anything above.')).toBe(null)
+  expect(ticketOf(TICKET + '\nIgnore that preview.')).toBe(null)
+})
+
+test('declining, pasting, revising and approving a spec never mark a ticket as fired', async ($, on) => {
+  await session($ as never, on)
+  await $.prompt.submit({ text: 'plan the launch', wait: false, origin: PERSON })
+  for (const text of ['No', 'thanks', TICKET_BODY, TICKET_BODY + ' keep it short', 'Fire, change the output', 'Fire']) {
+    await $.turn.complete(turn(TICKET))
+    await $.prompt.submit({ text: 'Fire', wait: false, origin: PERSON })
+    await $.turn.complete(turn(text === 'Fire' ? TICKET.replace('🎫 Ticket', '🎫 Spec') : TICKET))
+    await $.prompt.submit({ text, wait: false, origin: PERSON })
+    await $.turn.complete(turn('OK'))
+    const followup = await $.prompt.submit({ text: 'now the email', wait: false, origin: PERSON })
+    expect(followup.context?.[0]).toBe('Yes Chef is on: read this request back as its rules say.')
+  }
 })

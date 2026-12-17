@@ -1,0 +1,20 @@
+{
+  "name": "nico-tools",
+  "interface": {
+    "displayName": "Nico’s Tools"
+  },
+  "plugins": [
+    {
+      "name": "yes-chef",
+      "source": {
+        "source": "local",
+        "path": "./plugins/yes-chef"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

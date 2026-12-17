@@ -1,6 +1,8 @@
-// Yes Chef is written once, here, and copied everywhere else by this script, so no copy is ever edited by hand. Each
-// copy is the planning skill (skills/yes-chef) and the readback rule (rules/heard.md) with its two blanks filled: where
-// lessons are saved, and where else a lesson may go.
+// ChatGPT and Codex share the skill in plugins/yes-chef.
+// The Claude exports use the synchronized skill in yes-chef/skills.
+//
+//   node yes-chef/scripts/publish.mjs chatgpt <folder>
+//       Export a standalone macOS installer for ChatGPT desktop and Codex.
 //
 //   node yes-chef/scripts/publish.mjs codex [--lessons <file>] [--homes "<text>"]
 //       ~/.codex/skills/yes-chef, and the rule inside ~/.codex/AGENTS.md
@@ -20,15 +22,16 @@
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
-const skill = join(root, 'skills', 'yes-chef')
 const DEFAULT_LESSONS = '~/.claude/yes-chef/lessons.md'
 const DEFAULT_HOMES = 'memory, for a fact about them rather than how they speak'
 const END = '<!-- yes-chef:end -->'
 
 const [command, ...rest] = process.argv.slice(2)
+const openAI = command === 'codex' || (command === 'check' && rest[0] === 'codex')
+const skill = openAI ? join(root, '../plugins/yes-chef/skills/yes-chef') : join(root, 'skills/yes-chef')
 const flag = name => {
   const at = rest.indexOf(`--${name}`)
   return at === -1 ? undefined : rest[at + 1]
@@ -115,7 +118,13 @@ const chatDrift = () => {
       const copy = join(skills, 'yes-chef', 'SKILL.md')
       if (!existsSync(copy)) continue
       seen++
-      const uploaded = parse(readFileSync(copy, 'utf8'))
+      for (const file of files(join(skill, 'references'))) {
+      const guide = join(dirname(copy), relative(skill, file))
+      if (!existsSync(guide) || !readFileSync(guide).equals(readFileSync(file))) {
+        found.push('A guide differs in the local Claude app copy. Re-export and upload the current ZIP.')
+      }
+    }
+    const uploaded = parse(readFileSync(copy, 'utf8'))
       if (uploaded.description !== source.description || uploaded.body !== source.body) {
         found.push('Your claude.ai Yes Chef is an older version: upload the new yes-chef-skill.zip in Settings (publish.mjs chat makes it).')
       }
@@ -125,9 +134,16 @@ const chatDrift = () => {
   return [...new Set(found)]
 }
 
-if (command === 'codex' || command === 'repo') {
+if (command === 'chatgpt') {
+  if (rest.length !== 1 || !positional[0]) throw new Error('Usage: publish.mjs chatgpt <folder>')
+  const { exportChatGPT } = await import('./chatgpt.mjs')
+  console.log(`Created ${exportChatGPT(positional[0])}. Open it on your Mac to install Yes Chef.`)
+} else if (command === 'codex' || command === 'repo') {
   const repo = positional[0]
   if (command === 'repo' && repo === undefined) throw new Error('Name the repository: publish.mjs repo <path>')
+  if (command === 'codex' && existsSync(home('~/.agents/skills/yes-chef'))) {
+    throw new Error('A shared Yes Chef installation already exists. Use the chatgpt installer to update it.')
+  }
   const where = targets(command, repo)
   placeSkill(where.skillDir)
   placeRule(where.ruleFile, flag('lessons') ?? DEFAULT_LESSONS, flag('homes') ?? DEFAULT_HOMES)
@@ -136,7 +152,7 @@ if (command === 'codex' || command === 'repo') {
   const out = positional[0]
   if (out === undefined) throw new Error('Name the folder: publish.mjs chat <folder>')
   mkdirSync(out, { recursive: true })
-  const zip = join(out, 'yes-chef-skill.zip')
+  const zip = join(resolve(out), 'yes-chef-skill.zip')
   rmSync(zip, { force: true })
   execFileSync('zip', ['-r', '-q', '-X', zip, 'yes-chef'], { cwd: join(root, 'skills') })
   const lessonsFile = flag('lessons')
@@ -160,6 +176,6 @@ if (command === 'codex' || command === 'repo') {
   console.log(found.length === 0 ? 'Every copy matches the source.' : `${found.length} difference${found.length === 1 ? '' : 's'} from the source.`)
   process.exit(found.length === 0 ? 0 : 1)
 } else {
-  console.error('Usage: publish.mjs codex | repo <path> | chat <folder> | check codex | check repo <path>   [--lessons <file>] [--homes "<text>"]')
+  console.error('Usage: publish.mjs chatgpt <folder> | codex | repo <path> | chat <folder> | check codex | check repo <path>   [--lessons <file>] [--homes "<text>"]')
   process.exit(2)
 }
