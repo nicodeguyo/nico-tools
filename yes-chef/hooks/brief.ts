@@ -47,7 +47,12 @@ const QUESTIONS = /^[ \t]*(?:[-*][ \t]+)?\*\*Questions:?\*\*/m
 export const hasQuestions = (answer: string) => QUESTIONS.test(answer)
 
 // A Yes Chef round: its questions are headed "### ❓ Q1 · ...", as the skill's format sets.
-export const hasRound = (answer: string) => /^#{1,4}[ \t]*❓[ \t]*Q\d+/m.test(answer)
+export const hasRound = (answer: string) => /^(?:#{1,4}[ \t]*)?(?:\*\*)?(?:❓[ \t]*)?Q\d+\b/m.test(answer)
+
+export const hasAlignment = (answer: string) =>
+  /^(?:#{1,4}[ \t]+)?(?:\*\*)?Alignment check\b/im.test(answer)
+
+export const previewShortcut = (text: string) => /^(?:fire(?: away| it)?|skip to (?:the )?ticket)[.!]*$/i.test(text.trim())
 
 const TICKET_END = 'Fire to start, or edit anything above.'
 
@@ -55,6 +60,7 @@ const TICKET_END = 'Fire to start, or edit anything above.'
 // when the reply shows none.
 export const ticketOf = (answer: string): string | null => {
   const body = answer.trimEnd()
+  if (hasRound(body) || hasQuestions(body) || hasAlignment(body)) return null
   if (!body.endsWith('\n' + TICKET_END)) return null
   const start = body.search(/^(?:#{1,4}[ \t]+)?(?:\*\*)?🎫[ \t]*\**[ \t]*(Ticket|Spec)\b.*$/m)
   if (start === -1) return null
@@ -68,9 +74,10 @@ export const lessonOf = (answer: string): string | null =>
   answer.match(/^[ \t]*\*\*Lesson\?\*\*[ \t]*(.+)$/m)?.[1]?.trim() ?? null
 
 // What the buttons send, as the person's own words.
-export const FIRE = 'Use the safe defaults and show the ticket for approval. Do not start.'
-export const PICKS = 'Yes chef: go with your pick for every question in this round.'
-export const SKIP = 'Use safe defaults for open questions and show the ticket. Do not start.'
+export const SKIP = 'Skip to ticket. Preview only. Mark any unresolved decisions as blockers and do not execute.'
+export const FIRE = SKIP
+export const PICKS = 'Yes chef. Accept only this round’s recommendations. Ask the next round or check alignment, then wait.'
+export const CONFIRM = 'I confirm this alignment. Show the preview only. Do not execute.'
 export const GO = 'Fire.'
 export const SAVE = 'Yes, save that lesson.'
 
@@ -171,7 +178,7 @@ export const reminder = (isTicketFired: boolean) =>
 
 export const compactNote = (ticket: string | null) =>
   ticket === null
-    ? 'Keep any Yes Chef ticket or spec and its decisions word for word.'
+    ? 'Keep the Yes Chef stage, decision record, dependencies, open questions and latest ticket or spec. Never infer approval.'
     : `Keep this fired Yes Chef ticket word for word, with any revisions since:\n\n${ticket}`
 
 export const checkRequest = (root: string, lastChecked: string) =>

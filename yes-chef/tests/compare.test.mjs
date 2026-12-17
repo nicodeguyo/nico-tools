@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { blind, prepare, score } from '../evals/compare.mjs'
@@ -16,6 +16,8 @@ test('match prompts, hide labels from reviewers and distinguish unknown usage fr
   const key = read('key.json')
   const prompts = new Map()
   for (const [id, { arm, caseId }] of Object.entries(key)) {
+    assert.equal(existsSync(join(root, id, 'references/grilling.md')), arm === 'current')
+    assert.equal(existsSync(join(root, id, 'references/ambition.md')), arm !== 'plain')
     const prompt = readFileSync(join(root, id, 'prompt.txt'), 'utf8')
     if (prompts.has(caseId)) assert.equal(prompt, prompts.get(caseId))
     prompts.set(caseId, prompt)

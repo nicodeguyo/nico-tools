@@ -40,8 +40,16 @@ A good plan might use separate microphone tracks to prevent swaps, or let an edi
 | --- | --- |
 | **Heard** | A short readback of the outcome and the limits that actually bind. |
 | **Slingshot** | A worthwhile improvement for a small job. For a big one, compare a direct fix, prevention and a different design. Keep the original when it wins. |
-| **Grill** | Only choices that change the work. Answer up to three at a time, each with a recommendation and tradeoff. |
+| **Grill** | Answer up to three independent questions per round. Your answers determine what gets asked next. Confirm the agreement before the ticket. |
 | **Fire** | An editable ticket or a multi-session spec with dependencies, an independent test and stopping conditions. |
+
+## How the interview works
+
+A simple edit gets one quick confirmation. For a larger decision, even with a complete PRD, expect an interview before a ticket. Each question includes a recommendation and what would reverse it. Standard work often takes two or three rounds. Strategy, architecture and consequential tradeoffs can take longer. After three rounds, decide whether to continue or delegate specific decisions.
+
+If the priority changes from preventing returns to speeding up refunds, the next question should be about the delay. A prior defect target no longer decides whether the plan works. Yes Chef keeps unaffected choices, reopens dependent ones and tracks what you delegated or deferred. It checks how the plan could miss the real goal, reward the wrong metric, shift work elsewhere or aim too low.
+
+**Alignment check** is the last chance to fix the scope before drafting. Confirming it produces a preview. A separate approval starts work. A reservation like “I agree, however…” gets an answer first.
 
 ## Using it
 
@@ -50,12 +58,14 @@ A good plan might use separate microphone tracks to prevent swaps, or let an edi
 | `Yes Chef this` followed by a goal | Plan this job. Ask to keep it enabled in the conversation if you want it for later jobs. |
 | `Go bigger` | Question the next constraint while keeping your real limits. |
 | `Go deeper` | Improve the evidence or craft within the agreed scope. |
+| `Grill me harder` | Reopen the interview and challenge even settled assumptions. |
 | `Q2 B` or your own words | Answer a specific question. |
 | `Yes chef` during questions | Take the recommendations for this round. |
-| `Fire` during questions | Use safe defaults to **show** the ticket. Unresolved consent and spending limits stay open. |
-| `Fire` or `Yes chef` on a visible ticket | Start the approved work. Edits get a revised preview first. |
+| `Yes chef` on the alignment check | Confirm scope and preview the ticket. |
+| `Fire` during questions or `Skip to ticket` | Preview only. Missing consequential decisions leave a blocked draft. |
+| `Fire` or `Yes chef` on the current unblocked ticket | Start the approved work. Edits get a revised preview first. |
 | `Fire` on a spec | Approve the plan and any agreed save location. Approve a specific ticket to start implementation. |
-| `Plan only` or `Prompt only` | Deliver that artifact and stop. |
+| `Plan only` or `Prompt only` | Interview, deliver the agreed artifact and stop. |
 | `raw:` or `just do it` | Skip planning for this request within existing permissions. |
 
 The assistant can choose tools, methods and architecture within your approval. It checks original evidence, borrows techniques from other disciplines when useful, and labels stretch goals as exploratory. Ask what could disprove its recommendation. Planning instructions guide model behavior. Keep platform permission controls in place.
@@ -64,7 +74,7 @@ The assistant can choose tools, methods and architecture within your approval. I
 
 ### ChatGPT desktop and Codex
 
-Pick **one** installation route. If you already ran the 0.3.0 Mac updater, open a fresh chat and skip the setup below.
+Pick **one** installation route. If you already ran the 0.4.0 Mac updater, open a fresh chat and skip the setup below.
 
 - In **ChatGPT desktop**, type `@` and select **Yes Chef**. Add your task.
 - In **Codex CLI or the IDE**, type `$yes-chef` or choose it from `/skills`.
@@ -73,10 +83,12 @@ Pick **one** installation route. If you already ran the 0.3.0 Mac updater, open 
 **Personal skill.** Copy the complete [yes-chef folder](../plugins/yes-chef/skills/yes-chef/) into `~/.agents/skills/` on a clean profile. On macOS, from the repository root with Node 22 or newer, you can generate the standalone installer instead.
 
 ```sh
-node yes-chef/scripts/publish.mjs chatgpt ~/Downloads/chef-030
+node yes-chef/scripts/publish.mjs chatgpt ~/Downloads/chef-040
 ```
 
-Double-click `Install-Yes-Chef.command` in the new folder. It works offline, backs up either of the two recognized earlier desktop editions and leaves custom versions untouched. It does not change global instructions. Repeating the installation checks all five files.
+Double-click `Install-Yes-Chef.command` in the new folder. It works offline, backs up the previous instructions from any of three recognized desktop editions and leaves custom versions untouched. It does not change global instructions. Repeating the installation checks all six files.
+
+**Combined Mac update.** Run `node yes-chef/scripts/publish.mjs mac ~/Downloads/chef-040-all` to build `Yes-Chef-0.4.0.command`. It performs the desktop installation and then uses the Claude CLI to refresh the GitHub marketplace and update an existing user installation of `yes-chef@nico-tools` from this repository. The Claude update needs a network connection. It leaves unrelated installations alone. The desktop update remains in place if Claude cannot update.
 
 **Repository plugin.** With a Codex CLI supporting plugin installation, use the [marketplace](../.agents/plugins/marketplace.json) and [portable plugin](../plugins/yes-chef/).
 
@@ -104,7 +116,7 @@ claude plugin marketplace update nico-tools
 claude plugin update yes-chef@nico-tools
 ```
 
-When enabled, the plugin plans new interactive jobs automatically. To call it directly, write `Yes Chef this` followed by your goal or choose `/yes-chef:yes-chef`. The controls offer **Yes chef**, **Skip to the ticket**, **Fire**, **Edit ticket** and **Save lesson** as appropriate. Pasting a ticket or saying “thanks” leaves it unapproved.
+When enabled, the plugin plans new interactive jobs automatically. To call it directly, write `Yes Chef this` followed by your goal or choose `/yes-chef:yes-chef`. The controls offer **Yes chef**, **Skip to the ticket**, **Confirm and preview**, **Fire**, **Edit ticket** and **Save lesson** as appropriate. Pasting a ticket or saying “thanks” leaves it unapproved.
 
 - `/heard` shows status. `/heard off` and `/heard on` control readback. `/heard check` requests a comparison with current prompting guidance.
 - Save individual lessons only with explicit approval. The default is `~/.claude/yes-chef/lessons.md`. Point **Lessons file** at a private location if needed. Keep personal lessons out of public repositories.
@@ -118,7 +130,7 @@ For a shared Claude repository, run `node yes-chef/scripts/publish.mjs repo <pat
 
 ## Maintenance
 
-The [shared instructions](../plugins/yes-chef/skills/yes-chef/SKILL.md) load [ambition](../plugins/yes-chef/skills/yes-chef/references/ambition.md), [validation](../plugins/yes-chef/skills/yes-chef/references/validation.md) and [orchestration](../plugins/yes-chef/skills/yes-chef/references/orchestration.md) only when relevant. The Claude edition adds [interface instructions](rules/claude.md). Edit the shared source, regenerate with `node yes-chef/scripts/sync-claude.mjs`, then check both editions.
+The [shared instructions](../plugins/yes-chef/skills/yes-chef/SKILL.md) require the [interview guide](../plugins/yes-chef/skills/yes-chef/references/grilling.md) for Standard and Deep jobs. They load [ambition](../plugins/yes-chef/skills/yes-chef/references/ambition.md), [validation](../plugins/yes-chef/skills/yes-chef/references/validation.md) and [orchestration](../plugins/yes-chef/skills/yes-chef/references/orchestration.md) only when relevant. The Claude edition adds [interface instructions](rules/claude.md). Edit the shared source, regenerate with `node yes-chef/scripts/sync-claude.mjs`, then check both editions.
 
 ```sh
 node yes-chef/scripts/sync-claude.mjs --check
@@ -129,11 +141,11 @@ claude plugin test yes-chef
 
 ## Verdict
 
-The original Heard measure counted corrections after work had already changed per 100 prompts. The baseline was 1.0 and the first reading was 1.6 against a target of 0.5 or lower. That was a miss. The [comparison suite](evals/) tests the model alone, the previous desktop edition and this edition on matched prompts. No measured reduction in cost or corrections is claimed for 0.3.0.
+The original Heard measure counted corrections after work had already changed per 100 prompts. The baseline was 1.0 and the first reading was 1.6 against a target of 0.5 or lower. That was a miss. The [comparison suite](evals/) tests the model alone, the previous desktop edition and this edition on matched prompts. No measured reduction in cost or corrections is claimed for 0.4.0.
 
 ## Credit
 
-Yes Chef grew out of Heard and Slingshot. It draws on Felix Rieseberg’s [How to be more ambitious](https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/), questioning requirements as described in Walter Isaacson’s *Elon Musk* (2023), leverage points and system traps in Donella Meadows’ *Thinking in Systems* (2008), and Matt Pocock’s approach to questioning, tickets and specs.
+Yes Chef grew out of Heard and Slingshot. It draws on Felix Rieseberg’s [How to be more ambitious](https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/), questioning requirements as described in Walter Isaacson’s *Elon Musk* (2023), leverage points and system traps in Donella Meadows’ *Thinking in Systems* (2008), and Matt Pocock’s [Grilling workflow](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md) and his approach to tickets and specs.
 
 ## Get the next one
 

@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "yes-chef",
-      "description": "Challenge the brief, compare ambitious alternatives and preview a ticket before work begins. Use focused guides for specialist methods, independent checks and optional delegation.",
+      "description": "Challenge the brief, interview in rounds and confirm the agreement before showing an editable ticket. Start only after approval.",
       "source": "./yes-chef"
     },
     {

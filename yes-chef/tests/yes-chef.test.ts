@@ -5,6 +5,7 @@ import {
   asksForYesChef,
   checkHelper,
   cleanReply,
+  CONFIRM,
   FIRE,
   fullContext,
   GO,
@@ -74,6 +75,7 @@ const buttons = async (ui: { findAll: (q: { type: string }) => Promise<{ key: st
 const ASKS = ['**Heard**', '- **Goal:** a launch plan for the new tote.', '- **Questions:** LinkedIn only, or every channel? I recommend LinkedIn only.'].join('\n')
 const CARRIES_ON = '**Heard:** the cover title gets 5 mm more space, done when it clears the edge.\n\nDone: the title now clears the edge.'
 const ROUND = ['**Heard**', '- **Goal:** a buyer guide parents trust.', '', '### ❓ Q1 · Slingshot it, or do what you asked?', '', '➡️ **My pick: B.**'].join('\n')
+const ALIGN = '**Alignment check**\n\nA buyer guide only. Leave pricing unchanged. Is this agreed?'
 const TICKET_BODY = '**🎫 Ticket: buyer guide**\n\n- **Goal:** a buyer guide that answers the three questions parents ask most.\n- **Scope:** the guide page only; pricing is out.'
 const TICKET = `Here is the ticket.\n\n${TICKET_BODY}\n\nFire to start, or edit anything above.`
 const LESSON = 'Done.\n\n**Lesson?** when they say "the rule", they mean the y-axis label rule → lessons file'
@@ -195,6 +197,8 @@ test('while Yes Chef plans there is one readback: its own; an edited ticket need
   expect((await $.prompt.submit({ text: 'Q1: B', wait: false, origin: PERSON })).context).toBe(undefined)
 
   // Editing a ticket only prepares the revision.
+  await $.turn.complete(turn(ALIGN))
+  await $.prompt.submit({ text: 'Yes chef', wait: false, origin: PERSON })
   await $.turn.complete(turn(TICKET))
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' } as never)
   expect(await buttons(ui)).toEqual(expect.arrayContaining(['go', 'edit']))
@@ -205,6 +209,8 @@ test('while Yes Chef plans there is one readback: its own; an edited ticket need
   const edited = await $.prompt.submit({ text: `${TICKET_BODY}\n- **Also:** keep the tone warm.`, wait: false, origin: PERSON })
   expect(edited.context).toBe(undefined)
 
+  await $.turn.complete(turn(ALIGN))
+  await $.prompt.submit({ text: 'Yes chef', wait: false, origin: PERSON })
   await $.turn.complete(turn(TICKET.replace('buyer guide', 'updated guide')))
   await $.prompt.submit({ text: 'Fire', wait: false, origin: PERSON })
   // After Fire, each request is read back against the ticket.
@@ -218,6 +224,8 @@ test('typing "fire" on a ticket fires it; the Fire button does the same, as the 
   const sent = await session($ as never, on)
   await $.prompt.submit({ text: 'plan the launch', wait: false, origin: PERSON })
   await $.tool.call({ tool: 'Skill', skill: 'yes-chef' } as never)
+  await $.turn.complete(turn(ALIGN))
+  await $.prompt.submit({ text: 'Yes chef', wait: false, origin: PERSON })
   await $.turn.complete(turn(TICKET))
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' } as never)
   await ui.press({ key: 'go' })
@@ -310,6 +318,8 @@ test('a compaction keeps the fired ticket, and the next request carries the full
   })
   await session($ as never, on)
   await $.prompt.submit({ text: 'plan the launch', wait: false, origin: PERSON })
+  await $.turn.complete(turn(ALIGN))
+  await $.prompt.submit({ text: 'Yes chef', wait: false, origin: PERSON })
   await $.turn.complete(turn(TICKET))
   await $.prompt.submit({ text: 'fire', wait: false, origin: PERSON })
   await $.session.compact({ trigger: 'auto', messages: [{ role: 'user', text: 'plan the launch', toolUses: [] }] } as never)
@@ -418,12 +428,84 @@ test('declining, pasting, revising and approving a spec never mark a ticket as f
   await session($ as never, on)
   await $.prompt.submit({ text: 'plan the launch', wait: false, origin: PERSON })
   for (const text of ['No', 'thanks', TICKET_BODY, TICKET_BODY + ' keep it short', 'Fire, change the output', 'Fire']) {
+    await $.turn.complete(turn(ALIGN))
+    await $.prompt.submit({ text: 'Yes chef', wait: false, origin: PERSON })
     await $.turn.complete(turn(TICKET))
     await $.prompt.submit({ text: 'Fire', wait: false, origin: PERSON })
+    await $.turn.complete(turn(ALIGN))
+    await $.prompt.submit({ text: 'Yes chef', wait: false, origin: PERSON })
     await $.turn.complete(turn(text === 'Fire' ? TICKET.replace('🎫 Ticket', '🎫 Spec') : TICKET))
     await $.prompt.submit({ text, wait: false, origin: PERSON })
     await $.turn.complete(turn('OK'))
     const followup = await $.prompt.submit({ text: 'now the email', wait: false, origin: PERSON })
     expect(followup.context?.[0]).toBe('Yes Chef is on: read this request back as its rules say.')
   }
+})
+
+test('a partial interview cannot enable Fire and alignment has its own preview control', async ($, on) => {
+  const sent = await session($ as never, on)
+  await $.prompt.submit({ text: 'Yes Chef this: new buyer guide', wait: false, origin: PERSON })
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' } as never)
+  await $.turn.complete(turn(TICKET))
+  expect(await buttons(ui)).not.toContain('go')
+  await $.turn.complete(turn(ROUND))
+  const accepted = await $.prompt.submit({ text: 'yes chef', wait: false, origin: PERSON })
+  expect(accepted.context?.[0]).toContain('No ticket yet')
+  await $.turn.complete(turn(TICKET))
+  expect(await buttons(ui)).not.toContain('go')
+  await $.turn.complete(turn(ROUND.replace('Q1', 'Q2')))
+  expect(await buttons(ui)).toContain('picks')
+  await ui.press({ key: 'picks' })
+  expect(sent.at(-1)?.text).toBe(PICKS)
+  await $.turn.complete(turn(ALIGN))
+  expect(await buttons(ui)).toEqual(['confirm'])
+  await ui.press({ key: 'confirm' })
+  expect(sent.at(-1)?.text).toBe(CONFIRM)
+  await $.turn.complete(turn(TICKET))
+  expect(await buttons(ui)).toContain('go')
+  await ui.unmount()
+})
+test('corrections need fresh alignment and a mixed question plus ticket never enables Fire', async ($, on) => {
+  await session($ as never, on)
+  await $.prompt.submit({ text: 'plan a guide', wait: false, origin: PERSON })
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' } as never)
+  await $.turn.complete(turn(ALIGN))
+  await $.prompt.submit({ text: 'I agree, however, why leave out price?', wait: false, origin: PERSON })
+  await $.turn.complete(turn(TICKET))
+  expect(await buttons(ui)).not.toContain('go')
+  for (const prefix of [ALIGN, ROUND, ASKS]) {
+    await $.turn.complete(turn(ALIGN))
+    await $.prompt.submit({ text: 'Yes', wait: false, origin: PERSON })
+    await $.turn.complete(turn(prefix + '\n' + TICKET))
+    expect(await buttons(ui)).not.toContain('go')
+  }
+  await ui.unmount()
+})
+test('Fire in a round grants a preview only, requiring another explicit approval', async ($, on) => {
+  await session($ as never, on)
+  await $.prompt.submit({ text: 'plan a guide', wait: false, origin: PERSON })
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' } as never)
+  for (const text of ['Fire', 'Skip to ticket']) {
+    await $.turn.complete(turn(ROUND))
+    const request = await $.prompt.submit({ text, wait: false, origin: PERSON })
+    expect(request.context?.[0]).toContain('Do not execute')
+    await $.turn.complete(turn(TICKET))
+    expect(await buttons(ui)).toContain('go')
+    await $.turn.complete(turn(TICKET))
+    expect(await buttons(ui)).not.toContain('go')
+  }
+  await ui.unmount()
+})
+
+test('typed approval does not authorize an unsolicited second preview', async ($, on) => {
+  await session($ as never, on)
+  await $.prompt.submit({ text: 'plan a guide', wait: false, origin: PERSON })
+  await $.turn.complete(turn(ALIGN))
+  await $.prompt.submit({ text: 'yes', wait: false, origin: PERSON })
+  await $.turn.complete(turn(TICKET))
+  await $.prompt.submit({ text: 'Fire', wait: false, origin: PERSON })
+  await $.turn.complete(turn(TICKET.replace('buyer guide', 'other task')))
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' } as never)
+  expect(await buttons(ui)).not.toContain('go')
+  await ui.unmount()
 })

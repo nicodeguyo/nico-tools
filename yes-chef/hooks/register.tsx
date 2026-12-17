@@ -11,6 +11,9 @@ import {
   fillRules,
   fullContext,
   GO,
+  hasAlignment,
+  CONFIRM,
+  previewShortcut,
   hasQuestions,
   hasRound,
   helperRequest,
@@ -34,10 +37,10 @@ import {
 
 const isOff = atom({ plugin: 'yes-chef', key: 'isOff' } as const, false)
 const isCheckDue = atom({ plugin: 'yes-chef', key: 'isCheckDue' } as const, false)
-// The last reply's Heard readback asked questions and Claude is waiting on the answers: the Fire button shows.
+// The last reply's Heard readback asked questions and Claude is waiting on the answers: offer the preview shortcut.
 const isWaiting = atom({ plugin: 'yes-chef', key: 'isWaiting' } as const, false)
-// What the last reply asks of the person: a Yes Chef round to answer, or a ticket to fire.
-const stage = atom({ plugin: 'yes-chef', key: 'stage' } as const, 'none' as 'none' | 'round' | 'ticket')
+// What the last reply asks of the person: an interview round, alignment check or ticket.
+const stage = atom({ plugin: 'yes-chef', key: 'stage' } as const, 'none' as 'none' | 'round' | 'alignment' | 'ticket')
 // The last reply proposed a lesson ("**Lesson?** ..."): the Save button shows.
 const hasLesson = atom({ plugin: 'yes-chef', key: 'hasLesson' } as const, false)
 // How many lessons the lessons file holds, as this session last read it.
@@ -50,6 +53,7 @@ const DEFAULT_HOMES = 'memory, for a fact about them rather than how they speak'
 // This session's place in the work. A session is one process, so these live as long as it does.
 let rulesSent = false // the full rules are in the conversation (until it is compacted)
 let firstDone = false // the session's first real request has gone out
+let previewAllowed = false // a single reply to explicit alignment or preview instructions
 let planning = false // Yes Chef is running its rounds: no readback until the ticket is fired
 let ticket: string | null = null // the last ticket or spec a reply showed
 let ticketFired = false // that ticket was fired: later requests are read back against it
@@ -84,6 +88,7 @@ const fire = () => {
 
 // The buttons: each sends the person's own words, from the plugin, so none gets a readback.
 const send = async ($: EngineInterface, text: string) => {
+  previewAllowed = text === SKIP || text === CONFIRM
   await update($, isWaiting, () => false)
   await update($, stage, () => 'none')
   await update($, hasLesson, () => false)
@@ -120,10 +125,16 @@ const refreshLessons = async ($: EngineInterface, announce: boolean) => {
 const setOff = async ($: EngineInterface, off: boolean) => {
   await $.store.set('isOff', off)
   await update($, isOff, () => off)
+  if (off) {
+    previewAllowed = false
+    await update($, isWaiting, () => false)
+    await update($, stage, () => 'none')
+  }
 }
 
 export const register: Register = (on, options) => {
   rulesSent = false
+  previewAllowed = false
   firstDone = false
   planning = false
   ticket = null
@@ -162,6 +173,15 @@ export const register: Register = (on, options) => {
       await update($, isWaiting, () => false)
       await update($, stage, () => 'none')
       await update($, hasLesson, () => false)
+      previewAllowed = (shown !== 'ticket' && previewShortcut(e.text)) || (shown === 'alignment' && approvesTicket(e.text))
+      if (shown === 'round' || shown === 'alignment') {
+        if (previewAllowed || approvesTicket(e.text)) {
+          const note = previewAllowed
+            ? 'Show the preview only. Do not execute. Mark unresolved decisions as blockers.'
+            : 'Apply this round’s picks only. Ask the next round or check alignment and wait. No ticket yet.'
+          return next({ ...e, context: [...(e.context ?? []), note] })
+        }
+      }
       // An edited preview or a casual acknowledgement does not start work.
       if (shown === 'ticket' && ticket !== null && approvesTicket(e.text)) {
         fire()
@@ -240,13 +260,18 @@ export const register: Register = (on, options) => {
     wroteLessons = false
     await refreshLessons($, wrote)
     const answered = e.reason === 'answer' && !(await read($, isOff))
-    const shown = answered ? ticketOf(e.answer) : null
-    if (shown !== null) {
+    // Controls reflect one stage only. An unsolicited or mixed preview never gets Fire.
+    const offered = answered ? ticketOf(e.answer) : null
+    const shown = previewAllowed ? offered : null
+    previewAllowed = false
+    const round = answered && hasRound(e.answer)
+    const alignment = answered && !round && hasAlignment(e.answer)
+    if (offered !== null || round || alignment) {
       ticket = shown
       ticketFired = false
       planning = true
     }
-    await update($, stage, () => (shown !== null ? 'ticket' : answered && hasRound(e.answer) ? 'round' : 'none'))
+    await update($, stage, () => (shown !== null ? 'ticket' : round ? 'round' : alignment ? 'alignment' : 'none'))
     await update($, isWaiting, () => answered && shown === null && hasQuestions(e.answer))
     await update($, hasLesson, () => answered && lessonOf(e.answer) !== null)
     return result
@@ -295,6 +320,8 @@ export const register: Register = (on, options) => {
     const ask =
       shown === 'round'
         ? { words: 'your call on this round', main: <Button key="picks" label="Yes chef: take your picks" variant="primary" onPress={() => send($, PICKS)} />, other: <Button key="skip" label="Skip to the ticket" onPress={() => send($, SKIP)} /> }
+        : shown === 'alignment'
+          ? { words: 'confirm the scope', main: <Button key="confirm" label="Confirm and preview" variant="primary" onPress={() => send($, CONFIRM)} />, other: null }
         : shown === 'ticket'
           ? { words: 'the ticket is ready', main: <Button key="go" label="Fire" variant="primary" onPress={async () => { fire(); await send($, GO) }} />, other: <Button key="edit" label="Edit ticket" onPress={() => editTicket($)} /> }
           : waiting

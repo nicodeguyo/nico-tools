@@ -1,7 +1,7 @@
 {
   "name": "yes-chef",
-  "version": "0.3.0",
-  "description": "Challenge the brief, compare ambitious alternatives and preview a ticket before work begins. Use focused guides for specialist methods, independent checks and optional delegation.",
+  "version": "0.4.0",
+  "description": "Challenge the brief, interview in rounds and confirm the agreement before showing an editable ticket. Start only after approval.",
   "author": {
     "name": "Nico Neugebauer"
   },

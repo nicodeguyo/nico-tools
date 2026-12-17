@@ -24,7 +24,7 @@ Each tool here fixes one of those. They are free, they are plain text you can re
 
 You typed one line. Your assistant wrote for ten minutes. It answered a question you didn't ask.
 
-**[Yes Chef](yes-chef/)** works in ChatGPT desktop, Codex and Claude. It challenges your brief, recommends the most ambitious result worth the effort, and shows you an editable ticket before work begins.
+**[Yes Chef](yes-chef/)** works in ChatGPT desktop, Codex and Claude. It challenges your brief, interviews you in rounds and checks the agreement before showing an editable ticket.
 
 <p align="center">
   <picture>
@@ -35,7 +35,7 @@ You typed one line. Your assistant wrote for ten minutes. It answered a question
 
 - Give it the goal and real constraints. Let it choose methods within your limits.
 - Say **Go bigger** to challenge a constraint or **Go deeper** to improve the evidence.
-- Review the smallest test that could change the recommendation. Say **Fire** on the ticket to begin.
+- Confirm the scope to see the ticket. Say **Fire** on the approved ticket to begin.
 
 [Install for ChatGPT desktop and Codex](yes-chef/#chatgpt-desktop-and-codex) · [Install for Claude](yes-chef/#claude-code) · [Compare editions](yes-chef/evals/)
 

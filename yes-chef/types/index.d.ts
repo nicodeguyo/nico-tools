@@ -4,7 +4,7 @@ declare module 'claude-code' {
       isOff: boolean
       isCheckDue: boolean
       isWaiting: boolean
-      stage: 'none' | 'round' | 'ticket'
+      stage: 'none' | 'round' | 'alignment' | 'ticket'
       hasLesson: boolean
       lessonCount: number
     }

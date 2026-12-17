@@ -1,6 +1,8 @@
 // ChatGPT and Codex share the skill in plugins/yes-chef.
 // The Claude exports use the synchronized skill in yes-chef/skills.
 //
+//   node yes-chef/scripts/publish.mjs mac <folder>
+//       Export a Mac updater including an existing Claude Code user installation.
 //   node yes-chef/scripts/publish.mjs chatgpt <folder>
 //       Export a standalone macOS installer for ChatGPT desktop and Codex.
 //
@@ -134,10 +136,11 @@ const chatDrift = () => {
   return [...new Set(found)]
 }
 
-if (command === 'chatgpt') {
+if (command === 'chatgpt' || command === 'mac') {
   if (rest.length !== 1 || !positional[0]) throw new Error('Usage: publish.mjs chatgpt <folder>')
-  const { exportChatGPT } = await import('./chatgpt.mjs')
-  console.log(`Created ${exportChatGPT(positional[0])}. Open it on your Mac to install Yes Chef.`)
+  const { exportChatGPT, exportMac } = await import('./chatgpt.mjs')
+  const build = command === 'mac' ? exportMac : exportChatGPT
+  console.log(`Created ${build(positional[0])}. Open it on your Mac to install Yes Chef.`)
 } else if (command === 'codex' || command === 'repo') {
   const repo = positional[0]
   if (command === 'repo' && repo === undefined) throw new Error('Name the repository: publish.mjs repo <path>')
@@ -176,6 +179,6 @@ if (command === 'chatgpt') {
   console.log(found.length === 0 ? 'Every copy matches the source.' : `${found.length} difference${found.length === 1 ? '' : 's'} from the source.`)
   process.exit(found.length === 0 ? 0 : 1)
 } else {
-  console.error('Usage: publish.mjs chatgpt <folder> | codex | repo <path> | chat <folder> | check codex | check repo <path>   [--lessons <file>] [--homes "<text>"]')
+  console.error('Usage: publish.mjs chatgpt <folder> | mac <folder> | codex | repo <path> | chat <folder> | check codex | check repo <path>   [--lessons <file>] [--homes "<text>"]')
   process.exit(2)
 }

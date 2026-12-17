@@ -24,7 +24,13 @@ export function prepare(dir, ids = []) {
       mkdirSync(folder)
       key[id] = { arm, caseId: entry.id }
       writeFileSync(join(folder, 'prompt.txt'), entry.prompt + '\n')
-      if (arm === 'previous') cpSync(join(here, 'baselines/previous.md'), join(folder, 'SKILL.md'))
+      if (arm === 'previous') {
+        cpSync(join(here, 'baselines/v0.3.0.md'), join(folder, 'SKILL.md'))
+        for (const name of ['ambition', 'validation', 'orchestration']) {
+          const file = 'references/' + name + '.md'
+          cpSync(join(here, '../../plugins/yes-chef/skills/yes-chef', file), join(folder, file))
+        }
+      }
       if (arm === 'current') cpSync(join(here, '../../plugins/yes-chef/skills/yes-chef'), folder, { recursive: true })
       save(join(folder, 'response.json'), { answer: '', tokens: null, seconds: null })
     }
